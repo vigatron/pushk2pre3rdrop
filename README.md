@@ -75,14 +75,14 @@ where :
 ## 🔄 Data Flow
 
 ---
-### 📤 Encoding (Split mode)
+### Encoding (Split mode)
 📁 **OriginalFile** is split according to *filter configuration parameters* into:
 
 ➡️ `RDropTable + TransformedFile`
 
 ---
 
-### 📥 Decoding (Merge mode)
+### Decoding (Merge mode)
 📁 **OriginalFile** can be fully restored from:
 
 ⬅️ `RDropTable + TransformedFile`
