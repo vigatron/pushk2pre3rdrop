@@ -1,6 +1,27 @@
+/* ======================================================================================
+ * Library       : pushk2pre3rdrop
+ * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
+ * Revision      : 0.2.0
+ * Source        : https://github.com/vigatron/pushk2pre3rdrop
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/main.cpp
+ * Content size  : 1826
+ * Date / Time   : 27-12-2026 04:45:00
+ * MD5           : 310f6d74cb321c3aadcb6863f3d0204d
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "vhplatform.hpp"
 
 #include "app_version.hpp"
+#include "VHAppArgs.hpp"
+#include "errors.hpp"
+
+#include <iostream>
+#include <string>
 
 #ifdef APP_NAME_STR
 const std::string APP_NAME = APP_NAME_STR;
@@ -8,20 +29,11 @@ const std::string APP_NAME = APP_NAME_STR;
 const std::string APP_NAME = "pushk2pre3rdrop";
 #endif
 
-#ifndef APP_VERSION
-#define APP_VERSION 0
-#endif
-
-#include "argsparser.hpp"
-#include "misc/errors.hpp"
-#include "misc/fileio.hpp"
-#include "rdrop/rdroplayers.hpp"
-
-int func_split(int argc, char *argv[]);
-int func_merge(int argc, char *argv[]);
+verr func_split(const VHAppArgs &args);
+verr func_merge(const VHAppArgs &args);
 
 /**
- * 
+ * @brief Prints application name and version.
  */
 void ShowVersion()
 {
@@ -29,100 +41,72 @@ void ShowVersion()
 }
 
 /**
- *
- */
-void PrintUsage()
-{
-
-    const std::string str = R"(
-pushk2pre3rdrop <cmd> <file_name_input> <file_name_rdroptbl> <file_name_output> <start_offset> <count> <block_size>
-
-| Parameter              | Description                                              |
-|------------------------|----------------------------------------------------------|
-| `cmd`                  | Operation mode: `s` — split, `m` — merge, `v` — version  |
-| `file_name_input`      | Path to input file                                       |
-| `file_name_rdroptbl`   | Path to RDROP table file                                 |
-| `file_name_output`     | Path to output file                                      |
-| `start_offset`         | Start offset in bytes                                    |
-| `count`                | Number of blocks to process (maximum: 256)               |
-| `block_size`           | Size of each block in bytes                              |)";
-
-    std::cout << str << std::endl;
-    std::cout << std::endl;
-}
-
-/**
- *
- */
-verr single_param(const std::string &param)
-{
-    std::vector<std::string> arrver = { "v", "-v", "--version" };
-    bool foundver = std::find(arrver.begin(), arrver.end(), param) != arrver.end();
-
-    if(foundver)
-    {
-        ShowVersion();
-        return vok;
-    }
-
-    std::vector<std::string> arrhlp = { "-h", "--help" };
-    bool foundhlp = std::find(arrhlp.begin(), arrhlp.end(), param) != arrhlp.end();
-
-    if (foundhlp)
-    {
-        ShowVersion();
-        PrintUsage();
-        return vok;
-    }
-
-    std::cout << "Invalid command: " << param << std::endl;
-
-    return verror(1);
-}
-
-/**
- *
+ * @brief Application entry point.
+ * @param argc Argument count.
+ * @param argv Argument vector.
+ * @return Process exit code (0 on success, non-zero on error).
  */
 int main(int argc, char *argv[])
 {
+    VHAppArgs args(argc, argv, APP_VERSION);
+
     // No params
     if (argc < 2)
     {
         ShowVersion();
-        PrintUsage();
+        args.ShowUsage();
         return eOk;
     }
 
-    // Single param
-    std::string param = argv[1];
+    verr rret = args.Parse();
+    if (rret != vok)
+        return static_cast<int>(rret);
 
-    if (argc <= 2)
+    if (args.IsVersion())
     {
-        return single_param(param);
+        ShowVersion();
+        return eOk;
     }
 
-    verr rret;
+    if (args.IsHelp())
+    {
+        ShowVersion();
+        args.ShowUsage();
+        return eOk;
+    }
 
-    if (param == "s")
+    if (args.HasPositional())
     {
-        rret = func_split(argc, argv);
+        std::cout << "Unexpected positional arguments. Use -split or -merge." << std::endl;
+        args.ShowUsage();
+        return eError_InvalidParams;
     }
-    else if (param == "m")
-    {
-        rret = func_merge(argc, argv);
-    }
+
+    const std::string cmd = args.Command();
+
+    if (cmd == "-split")
+        rret = func_split(args);
+    else if (cmd == "-merge")
+        rret = func_merge(args);
     else
     {
-        rret = eError_InvalidCommand;
-        std::cout << "Invalid command : " << param << std::endl;
-        return 1;
+        std::cout << "Invalid command. Use -split or -merge." << std::endl;
+        args.ShowUsage();
+        return eError_InvalidCommand;
     }
 
     // Error ?
     if (rret != vok)
-    {
         std::cout << "Error code: " << std::to_string(rret) << std::endl;
-    }
 
-    return rret;
+    return static_cast<int>(rret);
 }
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : pushk2pre3rdrop
+ * File             : src/main.cpp
+ * Revision         : 0.2.0
+ * Content size     : 1826
+ * Date / Time      : 27-12-2026 04:45:00
+ * MD5              : 310f6d74cb321c3aadcb6863f3d0204d
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

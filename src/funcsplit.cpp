@@ -1,75 +1,126 @@
-#include "argsparser.hpp"
+/* ======================================================================================
+ * Library       : pushk2pre3rdrop
+ * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
+ * Revision      : 0.2.0
+ * Source        : https://github.com/vigatron/pushk2pre3rdrop
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/funcsplit.cpp
+ * Content size  : 3772
+ * Date / Time   : 27-12-2026 04:45:00
+ * MD5           : b5ab01d1e523ecaf5f3ce727cc929ed4
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
+#include "VHAppArgs.hpp"
 #include "errors.hpp"
-#include "misc/fileio.hpp"
-#include "rdrop/rdroplayers.hpp"
+#include "rdrop_limits.hpp"
+#include "vhfsys.hpp"
+#include "VHRDropLayers/VHRDropLayers.hpp"
+
+#include <cstdint>
+#include <filesystem>
+#include <string>
+#include <vector>
 
 //-----------------------------------------------------------
-int func_split(int argc, char *argv[]) {
+/**
+ * @brief Runs RDROP split mode using parsed command line parameters.
+ * @param args Parsed command line arguments.
+ * @return vok on success, non-zero error code otherwise.
+ */
+verr func_split(const VHAppArgs &args)
+{
+    const std::string fname_inp = args.GetFile("-infile");
+    const std::string fname_tbl = args.GetFile("-rdroptbl");
+    const std::string fname_out = args.GetFile("-outfile");
 
-  if (argc != 8)
-    return eError_InvalidParams;
+    // required always for `split`
+    if (fname_inp.empty())
+        return verrmsg(eError_InvalidParams, "func_split: -infile is required");
+    if (fname_tbl.empty())
+        return verrmsg(eError_InvalidParams, "func_split: -rdroptbl is required");
+    if (fname_out.empty())
+        return verrmsg(eError_InvalidParams, "func_split: -outfile is required");
 
-  std::string fname_inp(argv[2]);
-  if (!fileExists(fname_inp))
-    return eError_InvalidFile_Input;
+    // Check & Load source file
+    if (!VHFSYS::FileExist(fname_inp))
+        return verrmsg(eError_InvalidFile_Input, "Source file not found: " + fname_inp);
+    std::vector<uint8_t> arrsrc = VHFSYS::ReadVectorFromFile(fname_inp);
+    if (!arrsrc.size())
+        return verrmsg(eError_EmptySourceFile, "Empty source file");
 
-  std::string fname_tbl(argv[3]);
-  std::string fname_out(argv[4]);
+    //
+    const int param_offs = args.GetInt("-offset");
+    if (param_offs < 0)
+        return verrmsg(eError_InvalidParams, "func_split: invalid -offset");
+    if (param_offs >= arrsrc.size())
+        return verrmsg(eError_InvalidParam_Offset, "Invalid param value - offset over fsize");
 
-  bool parseok;
+    //
+    const uint32_t param_bsize = args.GetInt("-blocksize");
+    if (param_bsize < RDROP_BLOCK_SIZE_MIN || param_bsize > RDROP_BLOCK_SIZE_MAX)
+        return verrmsg(eError_InvalidParams, "func_split: -blocksize must be in 1..16384");
 
-  int offs = parseArgInt(argv[5], parseok);
-  if (!parseok) {
-    return eError_InvalidParams;
-  }
+    // If count not set - autocalc
+    const int count_arg = args.GetInt("-count");
+    if (count_arg < 0 || count_arg > 256)
+        return verrmsg(eError_InvalidParams, "func_split: -count must be in 1..256 or 0 for auto");
 
-  int count = parseArgInt(argv[6], parseok);
-  if (!parseok) {
-    return eError_InvalidParams;
-  }
+    // Blocks count, defined or auto-calculated if 0
+    uint32_t param_bcount = static_cast<uint32_t>(count_arg);
+    if (!param_bcount)
+    {
+        uint32_t rsize = arrsrc.size() - param_offs;
+        uint32_t blkround = (rsize % param_bsize) ? 1 : 0;
+        param_bcount = (rsize / param_bsize) + blkround;
+        if (param_bcount > 256)
+            return verrmsg(eError_InvalidParams, "func_split: calculated -count exceeds 256");
+    }
 
-  int bsize = parseArgInt(argv[7], parseok);
-  if (!parseok) {
-    return eError_InvalidParams;
-  }
+    const int laysmax = args.GetInt("-laysmax");
 
-  // Load source file
-  std::vector<uint8_t> arrsrc = load_binary_file(fname_inp);
+    // Process RDrop
+    VHRDropLayers rdrp;
 
-  if (!arrsrc.size())
-    return eError_EmptySourceFile;
+    std::string log_base = fname_out;
+    const std::string log_folder = args.GetFile("-outlogfolder");
+    if (!log_folder.empty())
+    {
+        if (VHFSYS::CreateNestedDir(log_folder) != VHFSYS::vok)
+            return verrmsg(eError_CantWrite_Outfile,
+                           "func_split: cannot create -outlogfolder: " + log_folder);
+        log_base = (std::filesystem::path(log_folder) /
+                    std::filesystem::path(fname_out).filename())
+                       .string();
+    }
 
-  int volume = count * bsize;
-  int bounds = offs + volume;
+    const std::string file_log = log_base + ".rdrop_log.txt";
 
-  if (arrsrc.size() < bounds)
-    return eError_BoundsCheckFailed;
+    verr vRetCode = rdrp.Process(arrsrc, param_offs, param_bsize, param_bcount, laysmax, file_log);
+    if (vRetCode != vok)
+        return eError_ProcessError;
 
-  // DRop params : Offset Count CellSize
+    if (!rdrp.writeVectorToFile(fname_out, rdrp.getResultBin()))
+        return eError_CantWrite_Outfile;
 
-  // Process RDrop
-  VHRDropLayers rdrp;
+    if (!rdrp.writeVectorToFile(fname_tbl, rdrp.getResultTbl()))
+        return eError_CantWrite_Outtbl;
 
-  // Copy source block
-  int LAYERS_MAX = 16;
+    // Store original unpacked tables
+    if (!rdrp.SaveRDropLayersAsSingleFiles(log_base))
+        return eError_CantWrite_Outfile;
 
-  std::string file_log = fname_out + ".rdrop_log.txt";
-
-  if (!rdrp.Process(arrsrc, bsize, LAYERS_MAX, file_log)) {
-    return eError_ProcessError;
-  }
-
-  if (!rdrp.writeVectorToFile(fname_out, rdrp.getResultBin())) {
-    return eError_CantWrite_Outfile;
-  }
-
-  if (!rdrp.writeVectorToFile(fname_tbl, rdrp.getResultTbl())) {
-    return eError_CantWrite_Outtbl;
-  }
-
-  // Store original unpacked tables
-  if (!rdrp.SaveRDropLayersAsSingleFiles(fname_out))
-    return false;
-
-  return eOk;
+    return eOk;
 }
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : pushk2pre3rdrop
+ * File             : src/funcsplit.cpp
+ * Revision         : 0.2.0
+ * Content size     : 3772
+ * Date / Time      : 27-12-2026 04:45:00
+ * MD5              : b5ab01d1e523ecaf5f3ce727cc929ed4
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */

@@ -11,6 +11,17 @@
     "python.testing.nosetestsEnabled": false,
     "cmake.debugConfig": {
         "args": [
+
+            "-split",
+            "-infile",   "../examples/example7b.bin",
+            "-rdroptbl", "../results/LICENSE/LICENSE.rdrop",
+            "-outfile",  "../results/LICENSE/LICENSE.bin",
+            "-outlogfolder", "../results/LICENSE",
+            
+            "-blocksize", "2",
+            "-count", "2",
+            "-offset", "4"
+
             //
             // "s",
             // "../examples/example7b.bin",
@@ -67,7 +78,7 @@
             // "8",
             // "2048"
 
-            "--version"
+            // "--version"
 
             // "s",
             // "/tmp/pushk/pushk_opid_1/rdrp_src.bin",
