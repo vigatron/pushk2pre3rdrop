@@ -3,9 +3,11 @@
 
 
 [![C++](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://isocpp.org/)
-[![Version](https://img.shields.io/badge/version-0.1.1-blue.svg)](README.md)
+[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](README.md)
 [![CMake](https://img.shields.io/badge/CMake-3.16+-green.svg)](https://cmake.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+[![Author](https://img.shields.io/badge/Author-Viktor%20Glebov-blue.svg)](https://github.com/vigatron)
+[![Date](https://img.shields.io/badge/Date-2026-blue.svg)](https://github.com/vigatron/pushk2pre3rdrop)
 
 
 **Filter name** `pushk2pre3rdrop`  
@@ -15,31 +17,56 @@
 
 ---
 
+## Description
+
+`pushk2pre3rdrop` — representation-first compression filter `rdrop` for the PUSHK archiver. It splits an input file into an RDROP transformation table and a transformed file (`-split` mode), and restores the original file from them (`-merge` mode).
+
+---
+
 ## Usage
 
 ```bash
-    pushk2pre3rdrop <cmd> <file_name_input> <file_name_rdroptbl> <file_name_output> <start_offset> <count> <block_size>
+pushk2pre3rdrop -split -infile <file_name_input> -rdroptbl <file_name_rdroptbl> -outfile <file_name_output> \
+                [-count <count>] -blocksize <block_size> [-offset <start_offset>] [-laysmax <laysmax>] \
+                [-outlogfolder <log_folder>]
+
+pushk2pre3rdrop -merge -infile <file_name_input> -rdroptbl <file_name_rdroptbl> -outfile <file_name_output> \
+                -count <count> -blocksize <block_size> [-offset <start_offset>]
+
+pushk2pre3rdrop -v | --version
+pushk2pre3rdrop -h | --help
 ```
 
 ### Command Line Parameters
 
 | Parameter            | Description |
 |---------------------|-------------|
-| `cmd`               | Operation mode: `s` — split, `m` — merge, `v` — version |
-| `file_name_input`   | Path to input file |
-| `file_name_rdroptbl`| Path to RDROP table file |
-| `file_name_output`  | Path to output file |
-| `start_offset`      | Start offset in bytes |
-| `count`             | Number of blocks to process (maximum: 256) |
-| `block_size`        | Size of each block in bytes |
+| `-split`, `-merge`  | Operation mode: split or merge (mutually exclusive, one required) |
+| `-infile`           | Path to input file (required) |
+| `-rdroptbl`         | Path to RDROP table file (required) |
+| `-outfile`          | Path to output file (required) |
+| `-offset`           | Start offset in bytes, default `0` |
+| `-count`            | Number of blocks to process, `1..256`; for `-split`, `0` or omitted = auto-calculate from file size (`-merge` requires explicit `1..256`) |
+| `-blocksize`        | Size of each block in bytes, `1..16384` (max 16 KiB, required) |
+| `-laysmax`          | Maximum number of RDROP layers for split, `1..32`, default `16` (`-split` only) |
+| `-outlogfolder`     | Folder for split logs and unpacked layer tables, default: next to `-outfile` (`-split` only) |
+| `-v`, `--version`   | Print version and exit |
+| `-h`, `--help`      | Print version and usage and exit |
 
+
+### Build
+
+```
+git clone --recurse-submodules https://github.com/vigatron/pushk2pre3rdrop
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+```
 
 ### Example
 
 example:
 
 ```
-    pushk2pre3rdrop s example10b.bin example10bd.bin.rdrop.bin example10bd.bin 0 256 64
+pushk2pre3rdrop -split -infile example10b.bin -rdroptbl example10bd.bin.rdrop.bin -outfile example10bd.bin -offset 0 -count 256 -blocksize 64
 ```
 
 where :
@@ -47,7 +74,7 @@ where :
 
 | Parameter / Value                 | Description |
 |----------------------------------|-------------|
-| `s`                              | Split command |
+| `-split`                         | Split command |
 | `example10b.bin`                 | Source file |
 | `example10bd.bin.rdrop.bin`      | Output RDROP table file name |
 | `example10bd.bin`                | Output transformed file name |
@@ -58,18 +85,32 @@ where :
 
 ---
 
+## External Dependencies
+
+External libraries are provided as git submodules in `src/extmods/` (read-only — do not edit):
+
+| Library | Version | Link | CMake target | Purpose |
+| --- | --- | --- | --- | --- |
+| vhlibplatform | 0.5.0 | <https://github.com/vigatron/vhlibplatform> | `vhlib_platform` | Platform utilities: `verr`/`vok`/`verrmsg`, `VHBits`, assertions, constants |
+| vhlibargs | 0.2.1 | <https://github.com/vigatron/vhlibargs> | `vhlib_args` | Header-only C++17 command-line arguments parser (`argsparser.hpp`) |
+| vhlibfsys | 0.1.4 | <https://github.com/vigatron/vhlibfsys> | `vhlib_fsys` | Filesystem helpers and 64-bit binary file I/O (`VHFile`, `VHFSYS`) |
+
+Clone with `git clone --recurse-submodules …` or fetch them with `git submodule update --init --recursive`. See [docs/extmods.md](docs/extmods.md) for details.
+
+---
+
 ## Tests
 
 | Preview                                     | File            | Author     |
 | ------------------------------------------- | --------------- | ---------- |
-| <img src="docs/example7.png" width="600">   | `example7.bin`  | V01G04A81  |
-| <img src="docs/example8.png" width="600">   | `example8.bin`  | V01G04A81  |
-| <img src="docs/example9.png" width="600">   | `example9.bin`  | V01G04A81  |
-| <img src="docs/example10.png" width="600">  | `example10.bin` | V01G04A81  |
+| <img src="docs/example7.png" width="600">   | `example7b.bin`  | V01G04A81  |
+| <img src="docs/example8.png" width="600">   | `example8.bin`   | V01G04A81  |
+| <img src="docs/example9.png" width="600">   | `example9b.bin`  | V01G04A81  |
+| <img src="docs/example10.png" width="600">  | `example10b.bin` | V01G04A81  |
 
+### Utility scripts
 
-- Original File (MD5)
-- Split → RDrop + Transformed (MD5)
+Helper scripts for tests, benchmarks and table generation are located in `scripts/` and described in [docs/scripts.md](docs/scripts.md).
 
 ---
 ## 🔄 Data Flow
@@ -97,32 +138,49 @@ using the same *filter configuration parameters*.
 | Input file        | Operation | Config / Mode        | Output file(s) |
 |------------------|----------|----------------------|----------------|
 | example7.bin     | [move]   | cl_filter_b.yaml     | example7b.bin |
-| example7b.bin    | [rdrp]   | 64                   | example7bd.bin + example7b_rdrop.bin |
-| example8.bin     | [rdrp]   | 2048                 | example8d.bin + example8_rdrop.bin |
+| example7b.bin    | [rdrop]  | 64                   | example7bd.bin + example7bd.bin.rdrop.bin |
+| example8.bin     | [rdrop]  | 2048                 | example8d.bin + example8d.bin.rdrop.bin |
 | example8d.bin    | [move]   | cl_filter_b.yaml     | example8db.bin |
 | example9.bin     | [move]   | cl_filter_b.yaml     | example9b.bin |
-| example9b.bin    | [rdrp]   | 64                   | example9bd.bin + example9b_rdrop.bin |
+| example9b.bin    | [rdrop]  | 64                   | example9bd.bin + example9bd.bin.rdrop.bin |
 | example10.bin    | [move]   | cl_filter_b.yaml     | example10b.bin |
-| example10b.bin   | [rdrp]   | 64                   | example10bd.bin + example10b_rdrop.bin |
+| example10b.bin   | [rdrop]  | 64                   | example10bd.bin + example10bd.bin.rdrop.bin |
 
 ---
 
 ### Archiving Tools
 
-|  Archiver  |  Version  |  Info  | * Parameters |
-|--------|-----------|--------|--------|
-|  zip  |  3.0  |  This is Zip 3.0<br>(July 5th 2008), by Info-ZIP.  | -9 |
-|  rar  |  7.00  |  RAR 7.00<br>Copyright (c) 1993-2024 Alexander Roshal<br>26 Feb 2024  | -m5 |
-|  lzma  |  5.4.5  |  xz (XZ Utils) 5.4.5  | -9 |
-|  7z  |  23.01  |  7-Zip 23.01 (x64) :<br>Copyright (c) 1999-2023 Igor Pavlov :<br>2023-06-20  | -mx9 |
-|  xz  |  5.4.5  |  xz (XZ Utils) 5.4.5  | -9 |
-|  zstd  |  1.5.5  |  Zstandard CLI (64-bit)<br>v1.5.5, by Yann Collet  | --ultra -22 |
-|  brotli  |  1.1.0  |  brotli 1.1.0  | -q 11 |
-|  bzip2  |  1.0.8  |  bzip2, a block-sorting file compressor.<br>Version 1.0.8, 13-Jul-2019.  | -9 |
-|  gzip  |  1.12  |  gzip 1.12  | -9 |
-|  arj  |  3.10  |  ARJ32 v 3.10,<br>Copyright (c) 1998-2004, ARJ Software Russia.  | -jm
+Table sources: [docs/arch_ver.md](docs/arch_ver.md), [docs/arch_params.md](docs/arch_params.md).
 
-***Parameters: Max compression rate***
+|  Archiver  |  Version  |  Info  |
+|--------|-----------|--------|
+|  zip  |  3.0  |  This is Zip 3.0<br>(July 5th 2008), by Info-ZIP.  |
+|  rar  |  7.00  |  RAR 7.00<br>Copyright (c) 1993-2024 Alexander Roshal<br>26 Feb 2024  |
+|  lzma  |  5.4.5  |  xz (XZ Utils) 5.4.5  |
+|  7z  |  23.01  |  7-Zip 23.01 (x64) :<br>Copyright (c) 1999-2023 Igor Pavlov :<br>2023-06-20  |
+|  xz  |  5.4.5  |  xz (XZ Utils) 5.4.5  |
+|  zstd  |  1.5.5  |  Zstandard CLI (64-bit)<br>v1.5.5, by Yann Collet  |
+|  brotli  |  1.1.0  |  brotli 1.1.0  |
+|  bzip2  |  1.0.8  |  bzip2, a block-sorting file compressor.<br>Version 1.0.8, 13-Jul-2019.  |
+|  gzip  |  1.12  |  gzip 1.12  |
+|  arj  |  3.10  |  ARJ32 v 3.10,<br>Copyright (c) 1998-2004, ARJ Software Russia.  |
+
+#### Archiver Parameters
+
+Maximum compression rate parameters:
+
+|  Archiver  |  Parameters  |
+|--------|------------|
+|  zip  |  -9  |
+|  rar  |  -m5  |
+|  lzma  |  -9  |
+|  7z  |  -mx9  |
+|  xz  |  -9  |
+|  zstd  |  --ultra -22  |
+|  brotli  |  -q 11  |
+|  bzip2  |  -9  |
+|  gzip  |  -9  |
+|  arj  |  -jm  |
 
 ---
 
@@ -190,6 +248,18 @@ using the same *filter configuration parameters*.
 | example9bd.bin | 16384 | 1194 |1013 |933 |1057 |980 |865 |858 |1142 |1049 |1169 |
 | example10bd.bin | 16384 | 898 |741 |689 |813 |736 |663 |672 |883 |752 |876 |
 
+
+### Compression benchmark — RDrop tables
+
+Source: [docs/pack_rdrop.md](docs/pack_rdrop.md).
+
+| File Name  | bin    | zip |rar |lzma |7z |xz |zstd |brotli |bzip2 |gzip |arj |
+|------------|--------|---|---|---|---|---|---|---|---|---|---|
+| example7bd.bin.rdrop.bin | 398 | 537 |461 |326 |469 |372 |356 |358 |490 |382 |527 |
+| example8d.bin.rdrop.bin | 18 | 213 |107 |39 |176 |76 |31 |23 |57 |59 |176 |
+| example9bd.bin.rdrop.bin | 358 | 427 |335 |240 |382 |284 |242 |239 |301 |272 |387 |
+| example10bd.bin.rdrop.bin | 212 | 329 |244 |138 |281 |184 |147 |147 |183 |173 |300 |
+
 ---
 
 ##### PUSHK "MOVE" Filter
@@ -199,3 +269,11 @@ using the same *filter configuration parameters*.
 ##### .cells format description
 
 - https://vigatron.github.io/formats/cells/
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
+
+Copyright 2026 V01G04A81

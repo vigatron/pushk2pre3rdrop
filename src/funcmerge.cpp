@@ -1,69 +1,112 @@
-#include "argsparser.hpp"
+/* ======================================================================================
+ * Library       : pushk2pre3rdrop
+ * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
+ * Revision      : 0.2.0
+ * Source        : https://github.com/vigatron/pushk2pre3rdrop
+ * Disclaimer    : Provided "AS IS", without warranty.
+ * License       : MIT
+ * File          : src/funcmerge.cpp
+ * Content size  : 3373
+ * Date / Time   : 27-12-2026 04:45:00
+ * MD5           : 77941c3eec71eaf0a382a07a3637ec70
+ * Notes         : MD5 = file content without header/footer
+ * Encoding      : UTF-8
+ * Author        : Viktor Glebov / V01G04A81
+ * Copyright     : © 2026 Viktor Glebov
+ * ========================[ BEGIN FILE CONTENT ]====================================== */
+#include "VHAppArgs.hpp"
 #include "errors.hpp"
-#include "misc/fileio.hpp"
+#include "rdrop_limits.hpp"
+#include "vhfsys.hpp"
 
-// #include "rdrop/rdroplayers.hpp"
-#include "rdrop/rdropreso.hpp"
+#include "VHRDropReso/VHRDropReso.hpp"
 
-#include "vhmemblk.hpp"
 #include "vhplatform.hpp"
 
+#include <cstdint>
+#include <vector>
+
 //-----------------------------------------------------------
-int func_merge(int argc, char *argv[]) {
+/**
+ * @brief Runs RDROP merge mode using parsed command line parameters.
+ * @param args Parsed command line arguments.
+ * @return vok on success, non-zero error code otherwise.
+ */
+verr func_merge(const VHAppArgs &args)
+{
+    if (args.Given("-laysmax"))
+        return verrmsg(eError_InvalidParams, "func_merge: -laysmax is only valid with -split");
+    if (args.Given("-outlogfolder"))
+        return verrmsg(eError_InvalidParams, "func_merge: -outlogfolder is only valid with -split");
 
-  bool parseok;
+    const std::string fname_inp = args.GetFile("-infile");
+    const std::string fname_tbl = args.GetFile("-rdroptbl");
+    const std::string fname_out = args.GetFile("-outfile");
 
-  if (argc != 8) {
-    return verrmsg(eError_InvalidParamsCount, "func_merge, argc count");
-  }
+    if (fname_inp.empty())
+        return verrmsg(eError_InvalidParams, "func_merge: -infile is required");
+    if (fname_tbl.empty())
+        return verrmsg(eError_InvalidParams, "func_merge: -rdroptbl is required");
+    if (fname_out.empty())
+        return verrmsg(eError_InvalidParams, "func_merge: -outfile is required");
 
-  // Check source file
-  std::string fname_inp(argv[2]);
-  if (!fileExists(fname_inp))
-    return eError_InvalidFile_Input;
+    // Check source file
+    if (!VHFSYS::FileExist(fname_inp))
+        return eError_InvalidFile_Input;
 
-  // Check rtable file
-  std::string fname_tbl(argv[3]);
-  if (!fileExists(fname_tbl))
-    return eError_InvalidFile_rtbl;
+    // Check rtable file
+    if (!VHFSYS::FileExist(fname_tbl))
+        return eError_InvalidFile_rtbl;
 
-  // Result / destination
-  std::string fname_out(argv[4]);
+    const int offset_arg = args.GetInt("-offset");
+    const int count = args.GetInt("-count");
+    const int blen = args.GetInt("-blocksize");
 
-  // Starting offset
-  int offs = parseArgInt(argv[5], parseok);
-  if (!parseok) {
-    return eError_InvalidParams;
-  }
+    if (offset_arg < 0)
+        return verrmsg(eError_InvalidParams, "func_merge: invalid -offset");
+    if (count < 1 || count > 256)
+        return verrmsg(eError_InvalidParams, "func_merge: -count is required (1..256)");
+    if (blen < RDROP_BLOCK_SIZE_MIN || blen > RDROP_BLOCK_SIZE_MAX)
+        return verrmsg(eError_InvalidParams, "func_merge: -blocksize must be in 1..16384");
 
-  // Count
-  int count = parseArgInt(argv[6], parseok);
-  if (!parseok) {
-    return eError_InvalidParams;
-  }
+    // Parameters parsed, starting recovery process
 
-  // Block length
-  int blen = parseArgInt(argv[7], parseok);
-  if (!parseok) {
-    return eError_InvalidParams;
-  }
+    std::vector<uint8_t> memblksrc = VHFSYS::ReadVectorFromFile(fname_inp);
+    if (memblksrc.empty())
+        return verrmsg(eError_InvalidFile_Input, "source file read issue");
 
-  // Parameters parsed, starting recovery process
+    const size_t offset = static_cast<size_t>(offset_arg);
+    if (offset >= memblksrc.size())
+        return verrmsg(eError_InvalidParam_Offset,
+                       "func_merge: invalid -offset, offset over file size");
 
-  VHMemBlock memblksrc;
-  if (!memblksrc.LoadFromFile(fname_inp.c_str()))
-    return verrmsg(eError_InvalidFile_Input, "source file read issue");
+    const size_t last_start =
+        offset + static_cast<size_t>(count - 1) * static_cast<size_t>(blen);
+    if (last_start >= memblksrc.size())
+        return verrmsg(eError_InvalidParams,
+                       "func_merge: -count/-blocksize exceed input file size");
 
-  VHMemBlock memblkreso;
-  if (!memblkreso.LoadFromFile(fname_tbl.c_str()))
-    return verrmsg(eError_InvalidFile_rtbl, "reso table read issue");
+    std::vector<uint8_t> memblkreso = VHFSYS::ReadVectorFromFile(fname_tbl);
+    if (memblkreso.empty())
+        return verrmsg(eError_InvalidFile_rtbl, "reso table read issue");
 
-  Reso reso;
-  reso.RestoreTable(memblkreso);
-  reso.Apply(memblksrc, count, blen);
+    VHRDropReso reso;
+    if (reso.RestoreTable(memblkreso) != vok)
+        return verrmsg(eError_InvalidFile_rtbl, "func_merge: invalid RDROP table");
+    if (reso.Apply(memblksrc, offset, count, blen) != vok)
+        return verrmsg(eError_ProcessError, "func_merge: restore process failed");
 
-  if (!memblksrc.SaveToFile(fname_out))
-    return verrmsg(eError_CantWrite_Outfile, "save results issue");
+    if (VHFSYS::WriteVectorToFile(fname_out, memblksrc) != VHFSYS::vok)
+        return verrmsg(eError_CantWrite_Outfile, "save results issue");
 
-  return eOk;
+    return eOk;
 }
+/* ========================[  END FILE CONTENT  ]========================
+ * Library          : pushk2pre3rdrop
+ * File             : src/funcmerge.cpp
+ * Revision         : 0.2.0
+ * Content size     : 3373
+ * Date / Time      : 27-12-2026 04:45:00
+ * MD5              : 77941c3eec71eaf0a382a07a3637ec70
+ * Copyright        : © 2026 Viktor Glebov
+ * ====================================================================== */
