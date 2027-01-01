@@ -7,7 +7,7 @@
  * License       : MIT
  * File          : src/mods/errors.hpp
  * Content size  : 401
- * Date / Time   : 01-01-2027 21:34:10
+ * Date / Time   : 01-01-2027 22:38:04
  * MD5           : 813381c8d6c99102179597fc00729efc
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
@@ -38,7 +38,7 @@ enum enError {
  * File             : src/mods/errors.hpp
  * Revision         : 0.2.1
  * Content size     : 401
- * Date / Time      : 01-01-2027 21:34:10
+ * Date / Time      : 01-01-2027 22:38:04
  * MD5              : 813381c8d6c99102179597fc00729efc
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

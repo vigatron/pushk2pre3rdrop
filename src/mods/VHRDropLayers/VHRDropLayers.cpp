@@ -6,9 +6,9 @@
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/VHRDropLayers/VHRDropLayers.cpp
- * Content size  : 12385
- * Date / Time   : 01-01-2027 21:34:10
- * MD5           : 5740ae45016bb07c52aefd458de4c688
+ * Content size  : 12216
+ * Date / Time   : 01-01-2027 22:38:04
+ * MD5           : b4e4ba940c7d68b5ac58cd570d582226
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
@@ -426,8 +426,8 @@ void VHRDropLayers::DumpTable()
  * Library          : pushk2pre3rdrop
  * File             : src/mods/VHRDropLayers/VHRDropLayers.cpp
  * Revision         : 0.2.1
- * Content size     : 12385
- * Date / Time      : 01-01-2027 21:34:10
- * MD5              : 5740ae45016bb07c52aefd458de4c688
+ * Content size     : 12216
+ * Date / Time      : 01-01-2027 22:38:04
+ * MD5              : b4e4ba940c7d68b5ac58cd570d582226
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

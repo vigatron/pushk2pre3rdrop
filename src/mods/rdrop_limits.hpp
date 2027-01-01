@@ -7,7 +7,7 @@
  * License       : MIT
  * File          : src/mods/rdrop_limits.hpp
  * Content size  : 209
- * Date / Time   : 01-01-2027 21:34:10
+ * Date / Time   : 01-01-2027 22:38:04
  * MD5           : ca2f758e68b623a86fac56d250a0935d
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
@@ -26,7 +26,7 @@ constexpr int RDROP_BLOCK_SIZE_MAX = 16 * 1024;
  * File             : src/mods/rdrop_limits.hpp
  * Revision         : 0.2.1
  * Content size     : 209
- * Date / Time      : 01-01-2027 21:34:10
+ * Date / Time      : 01-01-2027 22:38:04
  * MD5              : ca2f758e68b623a86fac56d250a0935d
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

@@ -6,9 +6,9 @@
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/main.cpp
- * Content size  : 1826
- * Date / Time   : 01-01-2027 21:34:10
- * MD5           : 310f6d74cb321c3aadcb6863f3d0204d
+ * Content size  : 2024
+ * Date / Time   : 01-01-2027 22:38:04
+ * MD5           : 124ca6feb9751ce630fb96ee65f75eb3
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
@@ -112,8 +112,8 @@ int main(int argc, char *argv[])
  * Library          : pushk2pre3rdrop
  * File             : src/main.cpp
  * Revision         : 0.2.1
- * Content size     : 1826
- * Date / Time      : 01-01-2027 21:34:10
- * MD5              : 310f6d74cb321c3aadcb6863f3d0204d
+ * Content size     : 2024
+ * Date / Time      : 01-01-2027 22:38:04
+ * MD5              : 124ca6feb9751ce630fb96ee65f75eb3
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

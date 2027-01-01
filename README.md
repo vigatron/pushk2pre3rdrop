@@ -29,10 +29,10 @@ It splits an input file into an RDROP transformation table and a transformed fil
 ```bash
 pushk2pre3rdrop -split -infile <file_name_input> -rdroptbl <file_name_rdroptbl> -outfile <file_name_output> \
                 [-count <count>] -blocksize <block_size> [-offset <start_offset>] [-laysmax <laysmax>] [-fmtver <format_version>] \
-                [-outlogfolder <log_folder>]
+                [-outlogfolder <log_folder>] [-quiet]
 
 pushk2pre3rdrop -merge -infile <file_name_input> -rdroptbl <file_name_rdroptbl> -outfile <file_name_output> \
-                -count <count> -blocksize <block_size> [-offset <start_offset>] [-fmtver <format_version>]
+                -count <count> -blocksize <block_size> [-offset <start_offset>] [-fmtver <format_version>] [-quiet]
 
 pushk2pre3rdrop -v | --version
 pushk2pre3rdrop -h | --help
@@ -52,6 +52,7 @@ pushk2pre3rdrop -h | --help
 | `-laysmax`          | Maximum number of RDROP layers for split, `1..32`, default `16` (`-split` only) |
 | `-fmtver`           | RDROP table format version: `1` = std, `2` = fpga, default `1` (both `-split` and `-merge`) |
 | `-outlogfolder`     | Folder for split logs and unpacked layer tables, default: next to `-outfile` (`-split` only) |
+| `-quiet`            | Suppress all debug output (RDBG console + log file) |
 | `-v`, `--version`   | Print version and exit |
 | `-h`, `--help`      | Print version and usage and exit |
 
@@ -113,11 +114,17 @@ where :
 
 External libraries are provided as git submodules in `src/extmods/` (read-only — do not edit):
 
-| Library | Version | Link | CMake target | Purpose |
-| --- | --- | --- | --- | --- |
-| vhlibplatform | 0.5.0 | <https://github.com/vigatron/vhlibplatform> | `vhlib_platform` | Platform utilities: `verr`/`vok`/`verrmsg`, `VHBits`, assertions, constants |
-| vhlibargs | 0.2.1 | <https://github.com/vigatron/vhlibargs> | `vhlib_args` | Header-only C++17 command-line arguments parser (`argsparser.hpp`) |
-| vhlibfsys | 0.1.4 | <https://github.com/vigatron/vhlibfsys> | `vhlib_fsys` | Filesystem helpers and 64-bit binary file I/O (`VHFile`, `VHFSYS`) |
+| Library | Version | Link | CMake target |
+| --- | --- | --- | --- |
+| vhlibplatform | 0.5.0 | <https://github.com/vigatron/vhlibplatform> | `vhlib_platform` |
+| vhlibargs | 0.2.1 | <https://github.com/vigatron/vhlibargs> | `vhlib_args` |
+| vhlibfsys | 0.1.4 | <https://github.com/vigatron/vhlibfsys> | `vhlib_fsys` |
+
+| Library | Purpose |
+| --- | --- |
+| vhlibplatform | Platform utilities: `verr`/`vok`/`verrmsg`, `VHBits`, assertions, constants |
+| vhlibargs | Header-only C++17 command-line arguments parser (`argsparser.hpp`) |
+| vhlibfsys | Filesystem helpers and 64-bit binary file I/O (`VHFile`, `VHFSYS`) |
 
 Clone with `git clone --recurse-submodules …` or fetch them with `git submodule update --init --recursive`. See [docs/extmods.md](docs/extmods.md) for details.
 

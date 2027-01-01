@@ -6,9 +6,9 @@
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/funcmerge.cpp
- * Content size  : 4996
- * Date / Time   : 01-01-2027 21:34:10
- * MD5           : 0c4211f6bfbb6d40fd560d212612d22d
+ * Content size  : 5809
+ * Date / Time   : 01-01-2027 22:38:04
+ * MD5           : 4b1ae7b38ef97b760ef111ea94af93f2
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
@@ -173,8 +173,8 @@ verr func_merge(const VHAppArgs &args)
  * Library          : pushk2pre3rdrop
  * File             : src/funcmerge.cpp
  * Revision         : 0.2.1
- * Content size     : 4996
- * Date / Time      : 01-01-2027 21:34:10
- * MD5              : 0c4211f6bfbb6d40fd560d212612d22d
+ * Content size     : 5809
+ * Date / Time      : 01-01-2027 22:38:04
+ * MD5              : 4b1ae7b38ef97b760ef111ea94af93f2
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

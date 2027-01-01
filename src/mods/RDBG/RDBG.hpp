@@ -6,9 +6,9 @@
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/RDBG/RDBG.hpp
- * Content size  : 2232
- * Date / Time   : 01-01-2027 21:34:10
- * MD5           : f31eac9ca5c880c052fd158278d447d2
+ * Content size  : 2335
+ * Date / Time   : 01-01-2027 22:38:04
+ * MD5           : edbd4d6ab5ba9bb112c08b3e8d05d510
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
@@ -120,8 +120,8 @@ extern RDBG dbg;
  * Library          : pushk2pre3rdrop
  * File             : src/mods/RDBG/RDBG.hpp
  * Revision         : 0.2.1
- * Content size     : 2232
- * Date / Time      : 01-01-2027 21:34:10
- * MD5              : f31eac9ca5c880c052fd158278d447d2
+ * Content size     : 2335
+ * Date / Time      : 01-01-2027 22:38:04
+ * MD5              : edbd4d6ab5ba9bb112c08b3e8d05d510
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

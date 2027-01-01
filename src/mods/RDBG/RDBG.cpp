@@ -6,9 +6,9 @@
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/RDBG/RDBG.cpp
- * Content size  : 2915
- * Date / Time   : 01-01-2027 21:34:10
- * MD5           : 7ade3286dc87f64aeba174ce661d3540
+ * Content size  : 3134
+ * Date / Time   : 01-01-2027 22:38:04
+ * MD5           : 7bbc32c39a60edb7ea6344c0703f9b47
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
@@ -169,8 +169,8 @@ void RDBG::blk(const uint8_t *ptr, int w, int icnt) {
  * Library          : pushk2pre3rdrop
  * File             : src/mods/RDBG/RDBG.cpp
  * Revision         : 0.2.1
- * Content size     : 2915
- * Date / Time      : 01-01-2027 21:34:10
- * MD5              : 7ade3286dc87f64aeba174ce661d3540
+ * Content size     : 3134
+ * Date / Time      : 01-01-2027 22:38:04
+ * MD5              : 7bbc32c39a60edb7ea6344c0703f9b47
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

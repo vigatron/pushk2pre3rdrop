@@ -6,9 +6,9 @@
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/funcsplit.cpp
- * Content size  : 4395
- * Date / Time   : 01-01-2027 21:34:10
- * MD5           : e19f9d927a33c9ffcd00b7bc8c4f4024
+ * Content size  : 5332
+ * Date / Time   : 01-01-2027 22:38:04
+ * MD5           : 46a7f2c756b2d4bea597598545556370
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
@@ -153,8 +153,8 @@ verr func_split(const VHAppArgs &args)
  * Library          : pushk2pre3rdrop
  * File             : src/funcsplit.cpp
  * Revision         : 0.2.1
- * Content size     : 4395
- * Date / Time      : 01-01-2027 21:34:10
- * MD5              : e19f9d927a33c9ffcd00b7bc8c4f4024
+ * Content size     : 5332
+ * Date / Time      : 01-01-2027 22:38:04
+ * MD5              : 46a7f2c756b2d4bea597598545556370
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

@@ -6,9 +6,9 @@
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/appargs/VHAppArgs.cpp
- * Content size  : 4299
- * Date / Time   : 01-01-2027 21:34:10
- * MD5           : c621168f24c3c8dd91695145ac747960
+ * Content size  : 4449
+ * Date / Time   : 01-01-2027 22:38:04
+ * MD5           : 8ce76e1d30f36f601173c4929eddbe18
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
@@ -172,8 +172,8 @@ void VHAppArgs::ShowUsage()
  * Library          : pushk2pre3rdrop
  * File             : src/mods/appargs/VHAppArgs.cpp
  * Revision         : 0.2.1
- * Content size     : 4299
- * Date / Time      : 01-01-2027 21:34:10
- * MD5              : c621168f24c3c8dd91695145ac747960
+ * Content size     : 4449
+ * Date / Time      : 01-01-2027 22:38:04
+ * MD5              : 8ce76e1d30f36f601173c4929eddbe18
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

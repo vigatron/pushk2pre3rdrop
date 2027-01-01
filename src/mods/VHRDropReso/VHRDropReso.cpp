@@ -6,9 +6,9 @@
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/VHRDropReso/VHRDropReso.cpp
- * Content size  : 7872
- * Date / Time   : 01-01-2027 21:34:10
- * MD5           : 5a2db38385a8be043f5e69a7077c4b4e
+ * Content size  : 8141
+ * Date / Time   : 01-01-2027 22:38:04
+ * MD5           : 0a9c3cbee959d4f1115eb9480cb906ec
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
@@ -299,8 +299,8 @@ verr VHRDropReso::RecoverCell(std::vector<uint8_t> &memblksrc, size_t offset,
  * Library          : pushk2pre3rdrop
  * File             : src/mods/VHRDropReso/VHRDropReso.cpp
  * Revision         : 0.2.1
- * Content size     : 7872
- * Date / Time      : 01-01-2027 21:34:10
- * MD5              : 5a2db38385a8be043f5e69a7077c4b4e
+ * Content size     : 8141
+ * Date / Time      : 01-01-2027 22:38:04
+ * MD5              : 0a9c3cbee959d4f1115eb9480cb906ec
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */
