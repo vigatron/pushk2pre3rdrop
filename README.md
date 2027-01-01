@@ -297,13 +297,33 @@ Source: [docs/generated/pack_rdrop_v2.md](docs/generated/pack_rdrop_v2.md).
 
 ---
 
-##### PUSHK "MOVE" Filter
+### Links & References
 
-- https://vigatron.github.io/pushk2pre1move/
+Related projects, format specifications, and project resources.
 
-##### .cells format description
+#### Related projects
 
-- https://vigatron.github.io/formats/cells/
+| Project | Description | Link |
+|---------|-------------|------|
+| **vhlibvrdrop** | FPGA-oriented Verilog RTL port | [vigatron/vhlibvrdrop](https://github.com/vigatron/vhlibvrdrop) |
+| **PUSHK "MOVE" Filter** | Companion prefilter in the PUSHK archiver family | [pushk2pre1move](https://vigatron.github.io/pushk2pre1move/) |
+
+**vhlibvrdrop** — Verilog-optimised BF16 realisation of Blockwise Histogram Packing via Layered Gap-Drop — reversible compression prefilter.
+
+#### Format specs
+
+| Format | Description | Link |
+|--------|-------------|------|
+| **.cells** | Low-level cell format description | [vigatron.github.io/formats/cells/](https://vigatron.github.io/formats/cells/) |
+| **RDROP v1** | Standard RDROP table format (`docs/format/format_v1.md`) | [format_v1.md](docs/format/format_v1.md) |
+| **RDROP v2** | FPGA-friendly RDROP table format (`docs/format/format_v2.md`) | [format_v2.md](docs/format/format_v2.md) |
+
+#### Project resources
+
+- [Releases](https://github.com/vigatron/pushk2pre3rdrop/releases) — changelogs and binaries
+- [Issues](https://github.com/vigatron/pushk2pre3rdrop/issues) — bug reports and feature requests
+
+If you run into something unexpected or have a suggestion, feel free to open an issue.
 
 ---
 
