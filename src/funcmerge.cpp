@@ -64,15 +64,13 @@ verr func_merge(const VHAppArgs &args)
         return eError_InvalidFile_rtbl;
 
     const int offset_arg = args.GetInt("-offset");
-    const int count = args.GetInt("-count");
+    int count = args.GetInt("-count");
     const int blen_arg = args.GetInt("-blocksize");
 
     if (offset_arg < 0)
         return verrmsg(eError_InvalidParams, "func_merge: invalid -offset");
-    if (count < 1 || count > 256)
-        return verrmsg(eError_InvalidParams, "func_merge: -count is required (1..256)");
 
-    // Check source file size
+    // Check source file
     if (!VHFSYS::FileExist(fname_inp))
         return eError_InvalidFile_Input;
 
@@ -126,6 +124,16 @@ verr func_merge(const VHAppArgs &args)
             return verrmsg(eError_InvalidParams, "func_merge: -blocksize must be in 1..16384");
         blen = blen_arg;
     }
+
+    // Resolve count: auto-calculate from file size if not provided
+    if (count == 0)
+    {
+        const size_t remaining = memblksrc.size() - offset;
+        count = static_cast<int>((remaining + static_cast<size_t>(blen) - 1) / static_cast<size_t>(blen));
+    }
+
+    if (count < 1 || count > 256)
+        return verrmsg(eError_InvalidParams, "func_merge: -count must be in 1..256");
 
     const size_t last_start =
         offset + static_cast<size_t>(count - 1) * static_cast<size_t>(blen);
