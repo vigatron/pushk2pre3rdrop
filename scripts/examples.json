@@ -1,12 +1,5 @@
 [
   {
-    "name": "example10b.bin",
-    "description": ".cells",
-    "size": 16384,
-    "md5": "a1143482d7b07abd139c14b593164601",
-    "block_size": 64
-  },
-  {
     "name": "example7b.bin",
     "description": ".cells",
     "size": 16384,
@@ -25,6 +18,13 @@
     "description": ".cells",
     "size": 16384,
     "md5": "a330ae5d3aa4ebedd31a93f2747c5b7a",
+    "block_size": 64
+  },
+  {
+    "name": "example10b.bin",
+    "description": ".cells",
+    "size": 16384,
+    "md5": "a1143482d7b07abd139c14b593164601",
     "block_size": 64
   }
 ]

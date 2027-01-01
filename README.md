@@ -216,14 +216,23 @@ Maximum compression rate parameters:
 | example10b.bin | 16384 | a1143482d7b07abd139c14b593164601 |
 
 
-### RDrop Transformation table
+### RDrop Transformation table V1
 
-| File Name  | Size   | MD5    |
-|------------|--------|--------|
-| example7bd.bin.rdrop.bin | 398 | e7bec371460867efdd2290e45a4ffa3b |
-| example8d.bin.rdrop.bin | 18 | 3de54bf07901356534a41f250d9c4fe3 |
-| example9bd.bin.rdrop.bin | 358 | fda2bb8fc7604e6f9b0198eb699c03b4 |
-| example10bd.bin.rdrop.bin | 212 | 2d27197d29f8d57f7f7e07ba904456eb |
+| File Name  | bin    | zip |rar |lzma |7z |xz |zstd |brotli |bzip2 |gzip |arj |
+|------------|--------|---|---|---|---|---|---|---|---|---|---|
+| example7b.bin.out.bin.rdropv1.bin | 398 | 555 |471 |326 |485 |372 |356 |358 |490 |391 |545 |
+| example8.bin.out.bin.rdropv1.bin | 18 | 231 |116 |39 |192 |76 |31 |23 |57 |68 |194 |
+| example9b.bin.out.bin.rdropv1.bin | 358 | 445 |345 |240 |398 |284 |242 |239 |301 |281 |405 |
+| example10b.bin.out.bin.rdropv1.bin | 212 | 347 |254 |138 |305 |184 |147 |147 |183 |182 |318 |
+
+### RDrop Transformation table V2
+
+| File Name  | bin    | zip |rar |lzma |7z |xz |zstd |brotli |bzip2 |gzip |arj |
+|------------|--------|---|---|---|---|---|---|---|---|---|---|
+| example7b.bin.out.bin.rdropv2.bin | 400 | 557 |472 |328 |487 |376 |358 |360 |493 |393 |549 |
+| example8.bin.out.bin.rdropv2.bin | 20 | 233 |118 |40 |194 |76 |33 |25 |59 |70 |196 |
+| example9b.bin.out.bin.rdropv2.bin | 362 | 449 |352 |243 |402 |288 |245 |243 |305 |285 |409 |
+| example10b.bin.out.bin.rdropv2.bin | 222 | 355 |259 |145 |311 |192 |154 |158 |197 |190 |324 |
 
 
 ### Transformed files
@@ -236,7 +245,7 @@ Maximum compression rate parameters:
 | example10bd.bin | 16384 | 43fdfe3c995b48a50ed100a3a647fdfc |
 
 
-### Restored files
+### Restored files V1 / V2
 
 | File Name  | Size   | MD5    |
 |------------|--------|--------|
