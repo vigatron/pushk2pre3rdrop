@@ -88,14 +88,6 @@ verr func_merge(const VHAppArgs &args)
     if (offset_arg < 0)
         return verrmsg(eError_InvalidParams, "func_merge: invalid -offset");
 
-    // Check source file
-    if (!VHFSYS::FileExist(fname_inp))
-        return eError_InvalidFile_Input;
-
-    // Check rtable file
-    if (!VHFSYS::FileExist(fname_tbl))
-        return eError_InvalidFile_rtbl;
-
     std::vector<uint8_t> memblksrc = VHFSYS::ReadVectorFromFile(fname_inp);
     if (memblksrc.empty())
         return verrmsg(eError_InvalidFile_Input, "source file read issue");

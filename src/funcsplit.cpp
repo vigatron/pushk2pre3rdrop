@@ -73,7 +73,7 @@ verr func_split(const VHAppArgs &args)
     const int param_offs = args.GetInt("-offset");
     if (param_offs < 0)
         return verrmsg(eError_InvalidParams, "func_split: invalid -offset");
-    if (param_offs >= arrsrc.size())
+    if (static_cast<size_t>(param_offs) >= arrsrc.size())
         return verrmsg(eError_InvalidParam_Offset, "Invalid param value - offset over fsize");
 
     //
@@ -130,9 +130,12 @@ verr func_split(const VHAppArgs &args)
 
     const std::string file_log = log_base + ".rdrop_log.txt";
 
-    verr vRetCode = rdrp.Process(arrsrc, param_offs, param_bsize, param_bcount, laysmax, fmtver, file_log);
+    verr vRetCode = rdrp.Process(arrsrc, param_offs,
+                                 static_cast<uint16_t>(param_bsize),
+                                 static_cast<uint16_t>(param_bcount),
+                                 laysmax, fmtver, file_log);
     if (vRetCode != vok)
-        return eError_ProcessError;
+        return vRetCode;
 
     if (!rdrp.writeVectorToFile(fname_out, rdrp.getResultBin()))
         return eError_CantWrite_Outfile;

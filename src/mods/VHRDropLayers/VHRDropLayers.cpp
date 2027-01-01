@@ -17,6 +17,7 @@
 #include "VHRDropLayers.hpp"
 #include "RDBG/RDBG.hpp"
 #include "vhfsys.hpp"
+#include "errors.hpp"
 
 #include <array>
 
@@ -56,11 +57,11 @@ verr VHRDropLayers::Process(
 
     artefact_bin = ProcessBlocks(srcblock, offs, qwdt, bcnt, laysmax);
     if (artefact_bin.empty())
-        return verrmsg(1, "ProcessBlocks() failed");
+        return verrmsg(eError_ProcessError, "ProcessBlocks() failed");
 
     artefact_rtbl = AssembleTable(fmtver);
     if (artefact_rtbl.empty())
-        return verrmsg(2, "AssemblyTable() failed");
+        return verrmsg(eError_ProcessError, "AssembleTable() failed");
 
     DumpTable();
 
@@ -327,12 +328,7 @@ std::vector<uint8_t> VHRDropLayers::ProcessBlocks(
     std::vector<uint8_t> r;
     r.reserve(arrbin.size());
     const int laycnt = ResolveLayerCount(laysmax);
-
-    // Check bounds
-    size_t volume = cellwdt * bcount;
-    // const int64_t bounds = static_cast<int64_t>(param_offs) + volume;
-    // if (bounds < 0 || static_cast<size_t>(bounds) > arrsrc.size())
-    //     return eError_BoundsCheckFailed;
+    const size_t volume = static_cast<size_t>(cellwdt) * static_cast<size_t>(bcount);
 
     // Head
     if (offset)
@@ -341,7 +337,7 @@ std::vector<uint8_t> VHRDropLayers::ProcessBlocks(
     }
 
     // Blocks
-    for (int celln = 0; celln < bcount; celln++)
+    for (uint16_t celln = 0; celln < bcount; celln++)
     {
         std::vector<uint8_t> arrcell = ExtractCell(arrbin, offset, celln, cellwdt);
         if (arrcell.empty())

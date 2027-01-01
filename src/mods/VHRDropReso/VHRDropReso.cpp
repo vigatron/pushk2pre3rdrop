@@ -148,7 +148,6 @@ verr VHRDropReso::DecodeLayerV2(int layn) {
     meta_nz_count += popcount8(premeta[i]);
 
   // Reconstruct meta array (32 bytes), placing bytes at positions indicated by premeta bits
-  size_t metapos = 0;
   uint8_t *ptrmeta = metatbl + SIZE_META * layn;
   memset(ptrmeta, 0, SIZE_META);
 
