@@ -1,18 +1,18 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/funcsplit.cpp
- * Content size  : 3772
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : b5ab01d1e523ecaf5f3ce727cc929ed4
+ * Content size  : 5332
+ * Date / Time   : 01-01-2027 22:49:29
+ * MD5           : 46a7f2c756b2d4bea597598545556370
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "VHAppArgs.hpp"
 #include "errors.hpp"
@@ -48,6 +48,23 @@ verr func_split(const VHAppArgs &args)
     // Check & Load source file
     if (!VHFSYS::FileExist(fname_inp))
         return verrmsg(eError_InvalidFile_Input, "Source file not found: " + fname_inp);
+
+    // Guard against files too large to hold in memory (max 256 blocks x 16 KiB = 4 MiB)
+    constexpr std::uint64_t MAX_FILE_SIZE = 4ull * 1024ull * 1024ull;
+    try
+    {
+        std::uint64_t fsize = std::filesystem::file_size(fname_inp);
+        if (fsize > MAX_FILE_SIZE)
+            return verrmsg(eError_InvalidFile_Input,
+                           "func_split: source file too large (" +
+                           std::to_string(fsize) + " bytes, max " +
+                           std::to_string(MAX_FILE_SIZE) + ")");
+    }
+    catch (const std::filesystem::filesystem_error &)
+    {
+        return verrmsg(eError_InvalidFile_Input, "func_split: cannot determine source file size");
+    }
+
     std::vector<uint8_t> arrsrc = VHFSYS::ReadVectorFromFile(fname_inp);
     if (!arrsrc.size())
         return verrmsg(eError_EmptySourceFile, "Empty source file");
@@ -56,7 +73,7 @@ verr func_split(const VHAppArgs &args)
     const int param_offs = args.GetInt("-offset");
     if (param_offs < 0)
         return verrmsg(eError_InvalidParams, "func_split: invalid -offset");
-    if (param_offs >= arrsrc.size())
+    if (static_cast<size_t>(param_offs) >= arrsrc.size())
         return verrmsg(eError_InvalidParam_Offset, "Invalid param value - offset over fsize");
 
     //
@@ -73,14 +90,28 @@ verr func_split(const VHAppArgs &args)
     uint32_t param_bcount = static_cast<uint32_t>(count_arg);
     if (!param_bcount)
     {
-        uint32_t rsize = arrsrc.size() - param_offs;
-        uint32_t blkround = (rsize % param_bsize) ? 1 : 0;
-        param_bcount = (rsize / param_bsize) + blkround;
+        size_t rsize = arrsrc.size() - static_cast<size_t>(param_offs);
+        int blkround = (rsize % static_cast<size_t>(param_bsize)) ? 1 : 0;
+        param_bcount = static_cast<uint32_t>((rsize / static_cast<size_t>(param_bsize)) + blkround);
         if (param_bcount > 256)
             return verrmsg(eError_InvalidParams, "func_split: calculated -count exceeds 256");
     }
 
     const int laysmax = args.GetInt("-laysmax");
+
+    // Format version
+    const int fmtver = args.GetInt("-fmtver");
+    if (fmtver < 1 || fmtver > 2)
+        return verrmsg(eError_InvalidParams, "func_split: -fmtver must be 1 (std) or 2 (fpga)");
+
+    // v2 requires blocksize to be a power of 2 and <= 4096
+    if (fmtver == 2)
+    {
+        if (param_bsize < 1 || param_bsize > 4096)
+            return verrmsg(eError_InvalidParams, "func_split: -blocksize must be 1..4096 for -fmtver 2");
+        if ((param_bsize & (param_bsize - 1)) != 0)
+            return verrmsg(eError_InvalidParams, "func_split: -blocksize must be a power of 2 for -fmtver 2");
+    }
 
     // Process RDrop
     VHRDropLayers rdrp;
@@ -99,9 +130,12 @@ verr func_split(const VHAppArgs &args)
 
     const std::string file_log = log_base + ".rdrop_log.txt";
 
-    verr vRetCode = rdrp.Process(arrsrc, param_offs, param_bsize, param_bcount, laysmax, file_log);
+    verr vRetCode = rdrp.Process(arrsrc, param_offs,
+                                 static_cast<uint16_t>(param_bsize),
+                                 static_cast<uint16_t>(param_bcount),
+                                 laysmax, fmtver, file_log);
     if (vRetCode != vok)
-        return eError_ProcessError;
+        return vRetCode;
 
     if (!rdrp.writeVectorToFile(fname_out, rdrp.getResultBin()))
         return eError_CantWrite_Outfile;
@@ -118,9 +152,9 @@ verr func_split(const VHAppArgs &args)
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/funcsplit.cpp
- * Revision         : 0.2.0
- * Content size     : 3772
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : b5ab01d1e523ecaf5f3ce727cc929ed4
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 5332
+ * Date / Time      : 01-01-2027 22:49:29
+ * MD5              : 46a7f2c756b2d4bea597598545556370
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

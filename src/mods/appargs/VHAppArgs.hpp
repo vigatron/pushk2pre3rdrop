@@ -1,18 +1,18 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/appargs/VHAppArgs.hpp
- * Content size  : 2650
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : b324c3f09e1db06c246609443cad971c
+ * Content size  : 2957
+ * Date / Time   : 01-01-2027 22:49:29
+ * MD5           : 464889e8c3154573a909298b63ea00ea
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #pragma once
 
@@ -80,6 +80,18 @@ public:
     int GetInt(const std::string &key) const;
 
     /**
+     * @brief Returns format version parameter (-fmtver): 1 = std, 2 = fpga.
+     * @return Format version value (1 or 2).
+     */
+    int GetFmtVer() const;
+
+    /**
+     * @brief Checks whether quiet flag was requested.
+     * @return true if -quiet was passed.
+     */
+    bool IsQuiet() const;
+
+    /**
      * @brief Checks whether positional (non-key) arguments were given.
      * @return true if at least one positional argument exists.
      */
@@ -111,9 +123,9 @@ private:
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/mods/appargs/VHAppArgs.hpp
- * Revision         : 0.2.0
- * Content size     : 2650
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : b324c3f09e1db06c246609443cad971c
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 2957
+ * Date / Time      : 01-01-2027 22:49:29
+ * MD5              : 464889e8c3154573a909298b63ea00ea
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

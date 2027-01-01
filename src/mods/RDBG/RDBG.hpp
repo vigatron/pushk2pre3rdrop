@@ -1,18 +1,18 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/RDBG/RDBG.hpp
- * Content size  : 2232
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : f31eac9ca5c880c052fd158278d447d2
+ * Content size  : 2335
+ * Date / Time   : 01-01-2027 22:49:29
+ * MD5           : edbd4d6ab5ba9bb112c08b3e8d05d510
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #pragma once
 
@@ -34,6 +34,9 @@ public:
    * @param fname Path to log file.
    */
   void setid(uint8_t idd, std::string fname);
+
+  /** @brief Enable or disable all debug output (console + file). */
+  void setEnabled(bool enabled);
 
   /** @brief Flush pending output. */
   void fls();
@@ -116,9 +119,9 @@ extern RDBG dbg;
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/mods/RDBG/RDBG.hpp
- * Revision         : 0.2.0
- * Content size     : 2232
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : f31eac9ca5c880c052fd158278d447d2
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 2335
+ * Date / Time      : 01-01-2027 22:49:29
+ * MD5              : edbd4d6ab5ba9bb112c08b3e8d05d510
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

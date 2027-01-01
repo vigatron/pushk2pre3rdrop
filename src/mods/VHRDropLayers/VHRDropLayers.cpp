@@ -1,22 +1,23 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/VHRDropLayers/VHRDropLayers.cpp
- * Content size  : 10074
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : 141cc600d4060234232111fec73ef073
+ * Content size  : 12216
+ * Date / Time   : 01-01-2027 22:49:29
+ * MD5           : b4e4ba940c7d68b5ac58cd570d582226
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "VHRDropLayers.hpp"
 #include "RDBG/RDBG.hpp"
 #include "vhfsys.hpp"
+#include "errors.hpp"
 
 #include <array>
 
@@ -46,18 +47,21 @@ verr VHRDropLayers::Process(
     uint16_t qwdt,
     uint16_t bcnt,
     uint8_t laysmax,
+    int fmtver,
     std::string fnamelog)
 {
     // Setup logger
     dbg.setid(DBGMOD_RDRP, fnamelog);
 
+    blocksize_ = qwdt;
+
     artefact_bin = ProcessBlocks(srcblock, offs, qwdt, bcnt, laysmax);
     if (artefact_bin.empty())
-        return verrmsg(1, "ProcessBlocks() failed");
+        return verrmsg(eError_ProcessError, "ProcessBlocks() failed");
 
-    artefact_rtbl = AssembleTable();
+    artefact_rtbl = AssembleTable(fmtver);
     if (artefact_rtbl.empty())
-        return verrmsg(2, "AssemblyTable() failed");
+        return verrmsg(eError_ProcessError, "AssembleTable() failed");
 
     DumpTable();
 
@@ -118,11 +122,14 @@ std::vector<uint8_t> VHRDropLayers::AssembleLayer(int ll)
 }
 
 // -----------------------------------------------------------------------------------
-std::vector<uint8_t> VHRDropLayers::AssembleTable()
+std::vector<uint8_t> VHRDropLayers::AssembleTable(int fmtver)
 {
+    if (fmtver == 2)
+        return AssembleTableV2();
+
+    // v1 (default): 1-byte laycount, zero-stripping, no padding
     std::vector<uint8_t> rarr;
 
-    // rdrop hdr
     const int laycnt = nonEmptyLayersCount();
     rarr.push_back(static_cast<uint8_t>(laycnt));
 
@@ -132,6 +139,69 @@ std::vector<uint8_t> VHRDropLayers::AssembleTable()
         std::vector<uint8_t> r = AssembleLayer(ll);
         rarr.insert(rarr.end(), r.begin(), r.end());
     }
+    return rarr;
+}
+
+// -----------------------------------------------------------------------------------
+std::vector<uint8_t> VHRDropLayers::AssembleTableV2()
+{
+    std::vector<uint8_t> rarr;
+
+    const int laycnt = nonEmptyLayersCount();
+
+    // laycount_exp: smallest power of 2 >= laycnt (max 32 -> exp 5)
+    int laycount_exp = 0;
+    while ((1 << laycount_exp) < laycnt && laycount_exp < 5)
+        laycount_exp++;
+    const int laycount = 1 << laycount_exp;
+
+    // bsize_exp: log2(blocksize_), blocksize must be power of 2 (validated at CLI)
+    int bsize_exp = 0;
+    uint16_t bs = blocksize_;
+    while (bs > 1)
+    {
+        bs >>= 1;
+        bsize_exp++;
+    }
+
+    // v2 header: 2 bytes (laycount_exp, bsize_exp)
+    rarr.push_back(static_cast<uint8_t>(laycount_exp));
+    rarr.push_back(static_cast<uint8_t>(bsize_exp));
+
+    // Write all layers from 0 to laycount-1 (including empty ones)
+    for (int ll = 0; ll < laycount; ll++)
+    {
+        // premeta: full 4-byte mask (always written, even if zero)
+        const std::array<uint8_t, 4> &premeta_mask = premeta[ll].getarr();
+        rarr.insert(rarr.end(), premeta_mask.begin(), premeta_mask.end());
+
+        // meta_nonzero: only non-zero bytes from meta[ll]
+        const std::array<uint8_t, 32> &meta_arr = meta[ll].getarr();
+        std::vector<uint8_t> meta_nz;
+        meta_nz.reserve(32);
+        for (int i = 0; i < 32; i++)
+            if (meta_arr[i])
+                meta_nz.push_back(meta_arr[i]);
+        rarr.insert(rarr.end(), meta_nz.begin(), meta_nz.end());
+
+        // padding after meta to even length
+        if (meta_nz.size() % 2 != 0)
+            rarr.push_back(0);
+
+        // vals_nonzero: only non-zero bytes from droptbl[ll]
+        const std::array<uint8_t, 256> &dtbl = droptbl[ll].data();
+        std::vector<uint8_t> vals_nz;
+        vals_nz.reserve(256);
+        for (int i = 0; i < 256; i++)
+            if (dtbl[i])
+                vals_nz.push_back(dtbl[i]);
+        rarr.insert(rarr.end(), vals_nz.begin(), vals_nz.end());
+
+        // padding after vals to even length
+        if (vals_nz.size() % 2 != 0)
+            rarr.push_back(0);
+    }
+
     return rarr;
 }
 
@@ -160,7 +230,7 @@ bool VHRDropLayers::writeVectorToFile(const std::string &filename,
 // -----------------------------------------------------------------------------------
 uint8_t VHRDropLayers::misc_symreso(uint8_t sym)
 {
-    return (!sym) ? 1 : (32 - __builtin_clz(sym));
+    return VHBits::SymMaxReso(sym);
 }
 
 // -----------------------------------------------------------------------------------
@@ -206,10 +276,6 @@ std::vector<uint8_t> VHRDropLayers::ExtractCell(
 
     size_t bleft = arrbin.size() - start;
     size_t clen = (bleft < cellwdt) ? bleft : cellwdt;
-    if (bleft < cellwdt)
-    {
-        asm("nop");
-    }
 
     return std::vector<uint8_t>(arrbin.begin() + start,
                                 arrbin.begin() + start + clen);
@@ -262,12 +328,7 @@ std::vector<uint8_t> VHRDropLayers::ProcessBlocks(
     std::vector<uint8_t> r;
     r.reserve(arrbin.size());
     const int laycnt = ResolveLayerCount(laysmax);
-
-    // Check bounds
-    size_t volume = cellwdt * bcount;
-    // const int64_t bounds = static_cast<int64_t>(param_offs) + volume;
-    // if (bounds < 0 || static_cast<size_t>(bounds) > arrsrc.size())
-    //     return eError_BoundsCheckFailed;
+    const size_t volume = static_cast<size_t>(cellwdt) * static_cast<size_t>(bcount);
 
     // Head
     if (offset)
@@ -276,7 +337,7 @@ std::vector<uint8_t> VHRDropLayers::ProcessBlocks(
     }
 
     // Blocks
-    for (int celln = 0; celln < bcount; celln++)
+    for (uint16_t celln = 0; celln < bcount; celln++)
     {
         std::vector<uint8_t> arrcell = ExtractCell(arrbin, offset, celln, cellwdt);
         if (arrcell.empty())
@@ -364,9 +425,9 @@ void VHRDropLayers::DumpTable()
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/mods/VHRDropLayers/VHRDropLayers.cpp
- * Revision         : 0.2.0
- * Content size     : 10074
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : 141cc600d4060234232111fec73ef073
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 12216
+ * Date / Time      : 01-01-2027 22:49:29
+ * MD5              : b4e4ba940c7d68b5ac58cd570d582226
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

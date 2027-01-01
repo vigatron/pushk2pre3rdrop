@@ -1,18 +1,18 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/VHRDropLayers/VHRDropLayers.hpp
- * Content size  : 5085
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : eb5f4dc18dc24b9edf87a3e2fe21e709
+ * Content size  : 5390
+ * Date / Time   : 01-01-2027 22:49:29
+ * MD5           : f6c9fdadd0207b97f7b21881e69824c1
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #pragma once
 
@@ -41,6 +41,7 @@ public:
      * @param qwdt Block size in bytes.
      * @param bcnt Blocks count.
      * @param laysmax Maximum number of layers.
+     * @param fmtver RDROP table format version (1 = std, 2 = fpga).
      * @param fnamelog Path to debug log file.
      * @return true on success.
      */
@@ -50,6 +51,7 @@ public:
         uint16_t qwdt,
         uint16_t bcnt,
         uint8_t laysmax,
+        int fmtver,
         std::string fnamelog);
 
     /** @brief Get transformed data bytes. */
@@ -72,7 +74,10 @@ public:
     std::vector<uint8_t> AssembleLayer(int ll);
 
     /** @brief Assemble serialized RDROP table. */
-    std::vector<uint8_t> AssembleTable();
+    std::vector<uint8_t> AssembleTable(int fmtver);
+
+    /** @brief Assemble serialized RDROP table in v2 (fpga) format. */
+    std::vector<uint8_t> AssembleTableV2();
 
     /**
      * @brief Save each non-empty layer table to a separate binary file.
@@ -93,6 +98,7 @@ public:
 private:
     std::vector<uint8_t> artefact_bin;
     std::vector<uint8_t> artefact_rtbl;
+    uint16_t blocksize_ = 0;  ///< Block size used for current Process() call (v2 header)
 
     static constexpr int LAY_COUNT_MAX = 32;
 
@@ -199,9 +205,9 @@ private:
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/mods/VHRDropLayers/VHRDropLayers.hpp
- * Revision         : 0.2.0
- * Content size     : 5085
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : eb5f4dc18dc24b9edf87a3e2fe21e709
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 5390
+ * Date / Time      : 01-01-2027 22:49:29
+ * MD5              : f6c9fdadd0207b97f7b21881e69824c1
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

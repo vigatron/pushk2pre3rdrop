@@ -24,10 +24,4 @@ jobs:
         run: cmake --build build --parallel
 
       - name: Test core
-        run: python3 tests/test1.py -v
-
-      - name: Test split_all
-        run: python3 tests/test_split.py -v
-
-      - name: Test merge_all
-        run: python3 tests/test_merge.py -v
+        run: python3 tests/test_all.py -v

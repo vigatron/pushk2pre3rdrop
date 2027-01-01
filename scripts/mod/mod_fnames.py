@@ -60,10 +60,10 @@ def find_result_files(results_dir : str) -> list[str]:
     return result_files
 
 # ----------------------------------------------------------------------------------------------------------
-def find_rdrop_table_files(results_dir : str) -> list[str]:
+def find_rdrop_table_files(results_dir : str, ext : str = ".rdrop.bin") -> list[str]:
     return [
         path for path in _walk_files(results_dir)
-        if os.path.basename(path).endswith(".rdrop.bin")
+        if os.path.basename(path).endswith(ext)
     ]
 
 # ----------------------------------------------------------------------------------------------------------

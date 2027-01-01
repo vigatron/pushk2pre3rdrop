@@ -1,18 +1,18 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/RDBG/RDBG.cpp
- * Content size  : 2915
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : 7ade3286dc87f64aeba174ce661d3540
+ * Content size  : 3134
+ * Date / Time   : 01-01-2027 22:49:29
+ * MD5           : 7bbc32c39a60edb7ea6344c0703f9b47
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "RDBG.hpp"
 
@@ -38,8 +38,13 @@ bool Init(const std::string &filename) {
   return true;
 }
 
+// Master switch for all debug output (console + file)
+bool g_dbg_enabled = true;
+
 // Write a string to the file
 void Write(const std::string &text) {
+  if (!g_dbg_enabled)
+    return;
   if (outFile.is_open()) {
     outFile << text;
   }
@@ -48,6 +53,8 @@ void Write(const std::string &text) {
 
 // Write a char* to the file
 void Write(const char *text) {
+  if (!g_dbg_enabled)
+    return;
   if (outFile.is_open()) {
     outFile << text;
   }
@@ -79,6 +86,10 @@ void RDBG::setid(uint8_t idd, std::string fname) {
   id = idd;
   Close();
   Init(fname);
+}
+
+void RDBG::setEnabled(bool enabled) {
+  g_dbg_enabled = enabled;
 }
 
 void RDBG::fls() {}
@@ -157,9 +168,9 @@ void RDBG::blk(const uint8_t *ptr, int w, int icnt) {
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/mods/RDBG/RDBG.cpp
- * Revision         : 0.2.0
- * Content size     : 2915
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : 7ade3286dc87f64aeba174ce661d3540
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 3134
+ * Date / Time      : 01-01-2027 22:49:29
+ * MD5              : 7bbc32c39a60edb7ea6344c0703f9b47
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

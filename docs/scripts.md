@@ -1,48 +1,69 @@
-# Скрипты проекта (`scripts/`)
+# Project Scripts (`scripts/`) and Tests (`tests/`)
 
-Вспомогательные Python-скрипты для тестирования, генерации таблиц и бенчмарков.
-Все скрипты определяют корень проекта относительно своего расположения
-(`ROOT_DIR = parent(scripts/)`), поэтому запускать их можно из любого каталога:
+Auxiliary Python scripts for testing, table inspection/conversion, and benchmarks.
+All scripts determine the project root relative to their own location
+(`ROOT_DIR = parent(scripts/)`), so they can be run from any directory:
 
 ```bash
 python3 scripts/<script_name>.py
 ```
 
-Основные каталоги: `examples/` — исходные файлы, `results/` — результаты,
-`docs/` — Markdown-отчёты, `build/` — собранный бинарник `pushk2pre3rdrop`.
+Tests are run from the project root with `unittest`:
 
-## Таблица файлов
+```bash
+python3 -m unittest discover -s tests -v
+python3 tests/test_all.py -v
+```
 
-| Файл | Назначение |
+Main directories: `examples/` — source files, `results/` — benchmark results,
+`results_v1/`, `results_v2/` — split/merge test results for RDROP formats v1/v2,
+`docs/` — Markdown reports, `build/` — built `pushk2pre3rdrop` binary.
+
+## Tests (`tests/`)
+
+| File | Purpose |
 | --- | --- |
-| `tests/test1.py` | Unit-тесты (`unittest`) CLI и основного функционала: `-v`/`--version`, `-h`/`--help`, вызов без аргументов, проверка размера/MD5 `example7b.bin` по `scripts/examples.json`, отклонение старого позиционного синтаксиса, обработка ошибок аргументов, авто-`count`, `-outlogfolder`, roundtrip split → merge, roundtrip с `-laysmax 32`. Запуск: `python3 tests/test1.py -v` |
-| `tests/test_split.py` | Тест (`unittest`), запускающий `scripts/split/split_all.py` и проверяющий успешный код возврата и отсутствие ошибок (`failed: 0`). Запуск: `python3 tests/test_split.py -v` |
-| `tests/test_merge.py` | Тест (`unittest`), запускающий `scripts/merge/merge_all.py` и проверяющий успешный код возврата, `failed: 0` и `MD5 OK`. Требует предварительного запуска `tests/test_split.py` (или `scripts/split/split_all.py`). Запуск: `python3 tests/test_merge.py -v` |
-| `pack_src.py` | Полный конвейер бенчмарка: копирует `*.bin` из `examples/` в отдельные подпапки `results/`, выполняет `-split` и `-merge` (с проверкой восстановления), упаковывает исходные и преобразованные файлы всеми архиваторами и генерирует сводные Markdown-логи в `docs/` |
-| `pack_results.py` | Упаковывает всеми архиваторами преобразованные файлы результатов `-split` (`-outfile`, `*d.*`) из `results/` и сохраняет отчёт с размерами архивов в `docs/pack_results.md` |
-| `pack_rdrop.py` | Упаковывает всеми архиваторами таблицы `-rdroptbl` (`*.rdrop.bin`) из `results/` и сохраняет отчёт с размерами архивов в `docs/pack_rdrop.md` |
-| `split/split_all.py` | Запускает split для всех примеров из `scripts/examples.json` (block size берётся из конфигурации; исходники проверяются по `size`/`md5` из метаданных): создаёт `results/<base>_<blocksize>/`, выполняет `-split` и проверяет наличие результата, таблицы `.rdrop.bin` и `.rdrop_log.txt`. При ошибке хотя бы одного файла возвращает ненулевой код |
-| `merge/merge_all.py` | Запускает merge для всех результатов, подготовленных `split/split_all.py` (по `scripts/examples.json`): восстанавливает `<name>r` в ту же папку `results/`, `count` рассчитывается как `ceil(size / blocksize)`, проверяет размер и MD5 восстановленного файла по метаданным из `scripts/examples.json`. При ошибке хотя бы одного файла возвращает ненулевой код |
-| `split/split_examples_example7.py` | Split `examples/example7b.bin` (blocksize 64) → `results/example7_64/example7bd.bin` + `.rdrop.bin` |
-| `split/split_examples_example7_partial.py` | Частичный split `examples/example7b.bin`: `offset=1152`, `count=1`, `blocksize=64` → `results/example7_partial_64/example7bd_partial.bin` |
-| `split/split_examples_example8.py` | Split `examples/example8.bin` (blocksize 2048) → `results/example8_2048/example8d.bin` |
-| `split/split_examples_example9.py` | Split `examples/example9b.bin` (blocksize 64) → `results/example9_64/example9bd.bin` |
-| `split/split_examples_example10.py` | Split `examples/example10b.bin` (blocksize 64) → `results/example10_64/example10bd.bin` |
-| `merge/merge_results_example7.py` | Merge `results/example7_64/example7bd.bin` + `.rdrop.bin` → `example7bdr.bin` с проверкой MD5 с исходником |
-| `merge/merge_results_example7_partial.py` | Merge частичного результата (`offset=1152`, `count=1`, `blocksize=64`) → `example7bd_partialr.bin` с проверкой MD5 |
-| `merge/merge_results_example8.py` | Merge `results/example8_2048/example8d.bin` (`count=8`, `blocksize=2048`) → `example8dr.bin` с проверкой MD5 |
-| `merge/merge_results_example9.py` | Merge `results/example9_64/example9bd.bin` (`count=256`, `blocksize=64`) → `example9bdr.bin` с проверкой MD5 |
-| `merge/merge_results_example10.py` | Merge `results/example10_64/example10bd.bin` (`count=256`, `blocksize=64`) → `example10bdr.bin` с проверкой MD5 |
-| `mod/mod_archs_params.py` | Генерирует `docs/arch_params.md` — Markdown-таблицу «Archiver / Parameters» с параметрами максимального сжатия из `mod.mod_archs.ARCHS_MAX_PARAMS` |
-| `mod/mod_archs_table.py` | Генерирует `docs/arch_ver.md` — Markdown-таблицу «Archiver / Version / Info» по установленным в системе архиваторам |
-| `mod/mod_archs.py` | Общий модуль: списки архиваторов и расширений, параметры сжатия, команды упаковки (`packcmds`), определение версий (`get_info_arch`, `get_arr_info`, `get_arr_filtered_version`). При прямом запуске печатает информацию об архиваторах |
-| `mod/mod_cfgexamples.py` | Конфигурации split/merge (`CFGDROP_S`, `CFGDROP_M`), формируемые из `scripts/examples.json` (`size`/`block_size`/`laysmax`), и вспомогательные функции: поиск конфигурации, список `*.bin`, копирование и очистка каталога результатов |
-| `mod/mod_examples.py` | Единый загрузчик метаданных `scripts/examples.json`: поиск примера, расчёт `count`, формирование имён результатов и проверка файла по `size`/`md5` |
-| `mod/mod_exec.py` | Единый модуль параметров и запуска утилиты: путь к `pushk2pre3rdrop`, константы CLI-флагов, сборка аргументов (`build_split_args`, `build_merge_args`), обёртки запуска (`run_command`, `run_rdrop`, `run_split`, `run_merge`) |
-| `mod/mod_fnames.py` | Формирование имён преобразованных (`*d`) и восстановленных (`*r`) файлов, подготовка подпапок в `results/`, поиск файлов результатов и таблиц `*.rdrop.bin` |
-| `mod/mod_gen_md_tbl.py` | Общий модуль генерации Markdown-таблиц: валидация ячеек, сборка таблиц, атомарная запись, таблицы версий/параметров архиваторов и таблицы логов бенчмарка |
-| `mod/mod_glbdefs.py` | Глобальные пути проекта (`ROOT_DIR`, `BUILD_DIR`, `EXMPLS_DIR`, `RESULTS_DIR`, `DOCS_DIR`) и список исходных примеров из `scripts/examples.json` |
-| `mod/mod_logs.py` | Оркестрация записи Markdown-логов бенчмарка (`docs/srcfiles.md`, `docs/rtblfiles.md`, `docs/transfiles.md`, `docs/restored.md`, `docs/origpacked.md`, `docs/transbench.md`, `docs/arch_ver.md`) с размерами и MD5 (формирование таблиц — в `mod/mod_gen_md_tbl.py`) |
-| `mod/mod_md5.py` | Вычисление MD5-хэша файла (`file_md5`, потоковое чтение); используется логами, merge-скриптами и тестами |
-| `mod/mod_pack.py` | Общая функция упаковки файлов всеми архиваторами (`pack_files`) с возвратом списка исходников и созданных архивов |
-| `mod/mod_tmp.py` | Черновик/архив закомментированных старых тестов и фрагментов кода (логики не содержит) |
+| `helper.py` | Shared helper functions for v1/v2 tests: path constants (`results_v1`, `results_v2`), table extensions (`.rdropv1.bin`, `.rdropv2.bin`), loading `scripts/examples.json`, CLI argument builders and run wrappers, v1/v2 header validation, MD5 calculation, results directory preparation |
+| `test_all.py` | Unit tests (`unittest`) for CLI and core functionality: `-v`/`--version`, `-h`/`--help`, invocation without arguments, size/MD5 check of `example7b.bin` per `scripts/examples.json`, rejection of old positional syntax, argument error handling, auto-`count`, `-outlogfolder`, split → merge roundtrip, max blocksize roundtrip, `-laysmax 32` roundtrip, and split/merge roundtrips for all examples in both v1 and v2 |
+| `test_split_v1.py` | Unit test (`unittest`) running `-split -fmtver 1` for all examples from `scripts/examples.json` into `results_v1/<example>_<blocksize>/`; checks return code, transformed file, `.rdropv1.bin` table, and v1 header (`laycount`). Run: `python3 tests/test_split_v1.py -v` |
+| `test_merge_v1.py` | Unit test (`unittest`) running the full split v1 → merge v1 cycle for all examples into `results_v1/<example>_<blocksize>/`; checks return code, v1 header, restored file, and MD5 equality with the source. Run: `python3 tests/test_merge_v1.py -v` |
+| `test_split_v2.py` | Unit test (`unittest`) running `-split -fmtver 2` for all examples into `results_v2/<example>_<blocksize>/`; checks return code, transformed file, `.rdropv2.bin` table, and v2 header (`laycount_exp`, `bsize_exp`, with `1 << bsize_exp == blocksize`). Run: `python3 tests/test_split_v2.py -v` |
+| `test_merge_v2.py` | Unit test (`unittest`) running the full split v2 → merge v2 cycle for all examples into `results_v2/<example>_<blocksize>/`; checks return code, v2 header, restored file, and MD5 equality with the source. Run: `python3 tests/test_merge_v2.py -v` |
+| `testdata/` | Reference artifacts for manual checks: `rdrp_tbl.bin`, `rdrp_tbl2.bin` (RDROP tables v1/v2) and `rdrp_out.log.txt` (table dump log) |
+
+## Scripts (`scripts/`)
+
+| File | Purpose |
+| --- | --- |
+| `pack_src.py` | Full benchmark pipeline: copies `*.bin` from `examples/` into separate `results/` subfolders, runs `-split` and `-merge` (with restore verification), packs source and transformed files with all archivers, and generates summary Markdown logs in `docs/generated/` |
+| `genstat_pack_results.py` | Packs all archivers' transformed `-split` results (`-outfile`, `*d.*`) from `results/` and saves a report with archive sizes to `docs/generated/pack_results.md` |
+| `genstat_pack_rdrop.py` | Packs all archivers' `-rdroptbl` tables from `results/` (default extension `.rdrop.bin`, configurable via `--tbl-ext`) and saves a report with archive sizes to `docs/generated/pack_rdrop.md` |
+| `genstat_rdrop_sizes.py` | Builds a simple Markdown comparison table of RDROP table sizes v1 vs v2 from `results_v1/` and `results_v2/` (`*.rdropv1.bin` / `*.rdropv2.bin`) for inserting into `README.md`; prints to stdout or writes with `-o`/`--output` |
+| `convert_rtbl_v1_to_v2.py` | Converts an RDROP table file from format v1 to v2: `python3 scripts/convert_rtbl_v1_to_v2.py <input_v1> <output_v2> [--bsize N]` (`--bsize` must be a power of two in `1..4096`, default `1`) |
+| `dump_rtbl1.py` | Parses and dumps an RDROP v1 table file in the human-readable log format (`LAY #..`, premeta, meta, droptbl); prints to stdout or writes with `-o`/`--outfile` |
+| `dump_rtbl2.py` | Parses and dumps an RDROP v2 table file (including `laycount_exp`/`bsize_exp` header and padding); prints to stdout or writes with `-o`/`--outfile` |
+| `split/split_all.py` | Runs split for all examples from `scripts/examples.json` (block size and optional `laysmax` taken from configuration; sources verified by `size`/`md5` from metadata): creates `results/<base>_<blocksize>/`, runs `-split` and checks for result, `.rdrop.bin` table, and `.rdrop_log.txt`. Returns non-zero code if any file fails |
+| `merge/merge_all.py` | Runs merge for all results prepared by `split/split_all.py` (per `scripts/examples.json`): restores `<name>r` into the same `results/` folder, `count` is calculated as `ceil(size / blocksize)`, checks restored file by `size`/`md5` against metadata from `scripts/examples.json`. Returns non-zero code if any file fails |
+| `split/split_examples_example7.py` | Split `examples/example7b.bin` (blocksize 64) → `results/example7_64/example7bd.bin` + `.rdrop.bin` + `.rdrop_log.txt` |
+| `split/split_examples_example7_partial.py` | Partial split of `examples/example7b.bin`: `offset=1152`, `count=1`, `blocksize=64` → `results/example7_partial_64/example7bd_partial.bin` + `.rdrop.bin` + `.rdrop_log.txt` |
+| `split/split_examples_example8.py` | Split `examples/example8.bin` (blocksize 2048) → `results/example8_2048/example8d.bin` + `.rdrop.bin` + `.rdrop_log.txt` |
+| `split/split_examples_example9.py` | Split `examples/example9b.bin` (blocksize 64) → `results/example9_64/example9bd.bin` + `.rdrop.bin` + `.rdrop_log.txt` |
+| `split/split_examples_example10.py` | Split `examples/example10b.bin` (blocksize 64) → `results/example10_64/example10bd.bin` + `.rdrop.bin` + `.rdrop_log.txt` |
+| `merge/merge_results_example7.py` | Merge `results/example7_64/example7bd.bin` + `.rdrop.bin` → `example7bdr.bin` with MD5 check against source |
+| `merge/merge_results_example7_partial.py` | Merge partial result (`offset=1152`, `count=1`, `blocksize=64`) → `example7bd_partialr.bin` with MD5 check |
+| `merge/merge_results_example8.py` | Merge `results/example8_2048/example8d.bin` (`count=8`, `blocksize=2048`) → `example8dr.bin` with MD5 check |
+| `merge/merge_results_example9.py` | Merge `results/example9_64/example9bd.bin` (`count=256`, `blocksize=64`) → `example9bdr.bin` with MD5 check |
+| `merge/merge_results_example10.py` | Merge `results/example10_64/example10bd.bin` (`count=256`, `blocksize=64`) → `example10bdr.bin` with MD5 check |
+| `mod/mod_archs_params.py` | Generates `docs/generated/arch_params.md` — Markdown table "Archiver / Parameters" with maximum compression parameters from `mod.mod_archs.ARCHS_MAX_PARAMS` |
+| `mod/mod_archs_table.py` | Generates `docs/generated/arch_ver.md` — Markdown table "Archiver / Version / Info" for archivers installed on the system |
+| `mod/mod_archs.py` | Common module: archiver lists and extensions, compression parameters, pack commands (`packcmds`), version determination (`get_info_arch`, `get_arr_info`, `get_arr_filtered_version`). When run directly, prints archiver information |
+| `mod/mod_cfgexamples.py` | Split/merge configurations (`CFGDROP_S`, `CFGDROP_M`) formed from `scripts/examples.json` (`offset=0`, `count=ceil(size/blocksize)`, `block_size`, optional `laysmax` for split), and helper functions: configuration lookup, `*.bin` list, copying and clearing the results directory |
+| `mod/mod_examples.py` | Unified `scripts/examples.json` metadata loader: example lookup, `count` calculation, result name formation, and file verification by `size`/`md5` |
+| `mod/mod_exec.py` | Unified parameter and utility launch module: path to `pushk2pre3rdrop`, CLI flag constants, argument building (`build_split_args`, `build_merge_args`), launch wrappers (`run_command`, `run_rdrop`, `run_split`, `run_merge`) |
+| `mod/mod_fnames.py` | Formation of transformed (`*d`) and restored (`*r`) file names, `results/` subfolder preparation, search for result files and `*.rdrop.bin` tables |
+| `mod/mod_gen_md_tbl.py` | Common Markdown table generation module: cell validation, table assembly, atomic write, archiver version/parameter tables and benchmark log tables |
+| `mod/mod_glbdefs.py` | Global project paths (`ROOT_DIR`, `BUILD_DIR`, `EXMPLS_DIR`, `RESULTS_DIR`, `DOCS_DIR`) and source example list from `scripts/examples.json` |
+| `mod/mod_logs.py` | Orchestration of Markdown benchmark log writing (`docs/generated/srcfiles.md`, `docs/generated/rtblfiles.md`, `docs/generated/transfiles.md`, `docs/generated/restored.md`, `docs/generated/origpacked.md`, `docs/generated/transbench.md`, `docs/generated/arch_ver.md`) with sizes and MD5 (table formation in `mod/mod_gen_md_tbl.py`) |
+| `mod/mod_md5.py` | MD5 hash calculation for a file (`file_md5`, streaming read); used by logs, merge scripts, and tests |
+| `mod/mod_pack.py` | Common function for packing files with all archivers (`pack_files`) returning the list of source files and created archives |
+| `mod/mod_tmp.py` | Draft/archive of commented-out old tests and code fragments (contains no logic) |

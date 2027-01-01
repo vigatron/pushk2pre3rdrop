@@ -1,18 +1,18 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/appargs/VHAppArgs.cpp
- * Content size  : 3997
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : 591b64d9188a24d8e9948941a3fc93a4
+ * Content size  : 4449
+ * Date / Time   : 01-01-2027 22:49:29
+ * MD5           : 8ce76e1d30f36f601173c4929eddbe18
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "VHAppArgs.hpp"
 #include "rdrop_limits.hpp"
@@ -56,12 +56,14 @@ void VHAppArgs::RegisterKeys()
     keys_.push_back(VHCLIArgInt("-count", 0, 0, INT_MAX/2, "number of blocks to process, 1..256, 0 = auto (default 0)"));
     keys_.push_back(VHCLIArgInt("-blocksize", 0, RDROP_BLOCK_SIZE_MIN, RDROP_BLOCK_SIZE_MAX, "block size in bytes, 1..16384 (required)"));
     keys_.push_back(VHCLIArgInt("-laysmax", 16, 1, 32, "maximum RDROP layers for split, 1..32 (default 16, split only)"));
+    keys_.push_back(VHCLIArgInt("-fmtver", 1, 1, 2, "RDROP table format version: 1=std, 2=fpga (default 1)"));
 
     // Meta flags
     keys_.push_back(VHCLIArgOpt("-v", false, "print version and exit"));
     keys_.push_back(VHCLIArgOpt("--version", false, "print version and exit"));
     keys_.push_back(VHCLIArgOpt("-h", false, "print help and exit"));
     keys_.push_back(VHCLIArgOpt("--help", false, "print help and exit"));
+    keys_.push_back(VHCLIArgOpt("-quiet", false, "suppress debug output"));
 }
 
 /**
@@ -91,6 +93,11 @@ bool VHAppArgs::IsHelp() const
     return parser_.GetOpt("-h") || parser_.GetOpt("--help");
 }
 
+bool VHAppArgs::IsQuiet() const
+{
+    return parser_.GetOpt("-quiet");
+}
+
 /**
  * @brief Returns the activated operation command.
  * @return "-split", "-merge" or empty string.
@@ -118,6 +125,15 @@ std::string VHAppArgs::GetFile(const std::string &key) const
 int VHAppArgs::GetInt(const std::string &key) const
 {
     return parser_.GetInt(key);
+}
+
+/**
+ * @brief Returns format version parameter (-fmtver).
+ * @return Format version value (1 = std, 2 = fpga).
+ */
+int VHAppArgs::GetFmtVer() const
+{
+    return parser_.GetInt("-fmtver");
 }
 
 /**
@@ -155,9 +171,9 @@ void VHAppArgs::ShowUsage()
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/mods/appargs/VHAppArgs.cpp
- * Revision         : 0.2.0
- * Content size     : 3997
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : 591b64d9188a24d8e9948941a3fc93a4
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 4449
+ * Date / Time      : 01-01-2027 22:49:29
+ * MD5              : 8ce76e1d30f36f601173c4929eddbe18
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

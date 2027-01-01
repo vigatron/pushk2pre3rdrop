@@ -23,13 +23,13 @@ def generate_logs(
         original_archs,
         transformed_archs ):
 
-    file_log_archs = os.path.join(folder_docs, "arch_ver.md")
-    file_log_srcfiles = os.path.join(folder_docs, "srcfiles.md")
-    file_log_origpacked = os.path.join(folder_docs, "origpacked.md")
-    file_log_rtblfiles = os.path.join(folder_docs, "rtblfiles.md")
-    file_log_transfiles = os.path.join(folder_docs, "transfiles.md")
-    file_log_transbench = os.path.join(folder_docs, "transbench.md")
-    file_log_restored = os.path.join(folder_docs, "restored.md")
+    file_log_archs = os.path.join(folder_docs, "generated", "arch_ver.md")
+    file_log_srcfiles = os.path.join(folder_docs, "generated", "srcfiles.md")
+    file_log_origpacked = os.path.join(folder_docs, "generated", "origpacked.md")
+    file_log_rtblfiles = os.path.join(folder_docs, "generated", "rtblfiles.md")
+    file_log_transfiles = os.path.join(folder_docs, "generated", "transfiles.md")
+    file_log_transbench = os.path.join(folder_docs, "generated", "transbench.md")
+    file_log_restored = os.path.join(folder_docs, "generated", "restored.md")
 
     # 1. System Archivers Info / save list to log file
     write_md_table(generatelog_archs(), file_log_archs)

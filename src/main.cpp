@@ -1,24 +1,25 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/main.cpp
- * Content size  : 1826
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : 310f6d74cb321c3aadcb6863f3d0204d
+ * Content size  : 2024
+ * Date / Time   : 01-01-2027 22:49:29
+ * MD5           : 124ca6feb9751ce630fb96ee65f75eb3
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "vhplatform.hpp"
 
 #include "app_version.hpp"
 #include "VHAppArgs.hpp"
 #include "errors.hpp"
+#include "RDBG/RDBG.hpp"
 
 #include <iostream>
 #include <string>
@@ -60,7 +61,13 @@ int main(int argc, char *argv[])
 
     verr rret = args.Parse();
     if (rret != vok)
+    {
+        std::cerr << "Error: failed to parse command-line arguments (code " << rret << ")" << std::endl;
         return static_cast<int>(rret);
+    }
+
+    if (args.IsQuiet())
+        dbg.setEnabled(false);
 
     if (args.IsVersion())
     {
@@ -104,9 +111,9 @@ int main(int argc, char *argv[])
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/main.cpp
- * Revision         : 0.2.0
- * Content size     : 1826
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : 310f6d74cb321c3aadcb6863f3d0204d
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 2024
+ * Date / Time      : 01-01-2027 22:49:29
+ * MD5              : 124ca6feb9751ce630fb96ee65f75eb3
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

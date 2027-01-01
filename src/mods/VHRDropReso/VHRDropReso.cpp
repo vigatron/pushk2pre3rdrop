@@ -1,18 +1,18 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/VHRDropReso/VHRDropReso.cpp
- * Content size  : 4706
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : 88d5be0ff773d0599862a1375bb85919
+ * Content size  : 8141
+ * Date / Time   : 01-01-2027 22:49:29
+ * MD5           : 0a9c3cbee959d4f1115eb9480cb906ec
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "VHRDropReso.hpp"
 
@@ -23,24 +23,70 @@
 #include <algorithm>
 #include <cstring>
 
+namespace {
+uint8_t popcount8(uint8_t v) {
+    uint8_t c = 0;
+    while (v) {
+        c += static_cast<uint8_t>(v & 1);
+        v = static_cast<uint8_t>(v >> 1);
+    }
+    return c;
+}
+} // namespace
+
 VHRDropReso::VHRDropReso() {}
 
-verr VHRDropReso::RestoreTable(const std::vector<uint8_t> &memblkrtbl) {
+verr VHRDropReso::RestoreTable(const std::vector<uint8_t> &memblkrtbl, int fmtver) {
   if (memblkrtbl.empty())
     return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: empty RDROP table");
 
+  fmtver_ = fmtver;
   bptr = memblkrtbl.data();
   tblsize = memblkrtbl.size();
   bitpos = 0;
   tbleof = false;
-  layerscount = ReadTableByte();
-  if (tbleof)
-    return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: truncated RDROP table");
 
-  if (layerscount > LAYS_CNT)
-    return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: invalid layers count");
+  if (fmtver == 2)
+  {
+    // v2 header: 2 bytes (laycount_exp, bsize_exp)
+    if (tblsize < 2)
+      return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: v2 table too short for header");
 
-  return DecodeLayers();
+    uint8_t laycount_exp = ReadTableByte();
+    uint8_t bsize_exp_byte = ReadTableByte();
+    if (tbleof)
+      return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: truncated v2 header");
+
+    if (laycount_exp > 5)
+      return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: invalid laycount_exp");
+
+    layerscount = 1 << laycount_exp;
+    bsize_exp_ = bsize_exp_byte;
+
+    if (bsize_exp_ > 12)
+        return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: invalid bsize_exp");
+
+    if (layerscount > LAYS_CNT)
+      return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: invalid layers count");
+
+    return DecodeLayersV2();
+  }
+  else
+  {
+    // v1
+    layerscount = ReadTableByte();
+    if (tbleof)
+      return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: truncated RDROP table");
+
+    if (layerscount > LAYS_CNT)
+      return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: invalid layers count");
+
+    return DecodeLayers();
+  }
+}
+
+int VHRDropReso::GetBsizeExp() const {
+  return bsize_exp_;
 }
 
 verr VHRDropReso::Apply(std::vector<uint8_t> &memblksrc, size_t offset, int cnt, int blen) {
@@ -74,6 +120,78 @@ verr VHRDropReso::DecodeLayer(int layn) {
   DecodeResoBytes(layn);
   if (tbleof)
     return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: truncated RDROP layer");
+  return vok;
+}
+
+// -----------------------------------------------------------------------------
+verr VHRDropReso::DecodeLayersV2() {
+  for (int i = 0; i < layerscount; i++) {
+    if (vok != DecodeLayerV2(i))
+      return verrmsg(eError_InvalidFile_rtbl, "DecodeLayersV2 issue");
+  }
+  return vok;
+}
+
+// -----------------------------------------------------------------------------
+verr VHRDropReso::DecodeLayerV2(int layn) {
+  // Read premeta (4 bytes, full mask — always present even if zero)
+  uint8_t premeta[4];
+  for (int i = 0; i < 4; i++) {
+    premeta[i] = ReadTableByte();
+    if (tbleof)
+      return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: truncated v2 premeta");
+  }
+
+  // Count set bits in premeta -> number of non-zero meta bytes
+  int meta_nz_count = 0;
+  for (int i = 0; i < 4; i++)
+    meta_nz_count += popcount8(premeta[i]);
+
+  // Reconstruct meta array (32 bytes), placing bytes at positions indicated by premeta bits
+  uint8_t *ptrmeta = metatbl + SIZE_META * layn;
+  memset(ptrmeta, 0, SIZE_META);
+
+  int meta_read = 0;
+  for (int i = 0; i < 32 && meta_read < meta_nz_count; i++) {
+    int pbyte = i >> 3;
+    uint8_t pmask = static_cast<uint8_t>(0x80 >> (i % 8));
+    if (premeta[pbyte] & pmask) {
+      ptrmeta[i] = ReadTableByte();
+      if (tbleof)
+        return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: truncated v2 meta");
+      meta_read++;
+    }
+  }
+
+  // Padding after meta to even length
+  if (meta_nz_count % 2 != 0)
+    ReadTableByte();
+
+  // Count set bits in meta -> number of non-zero vals bytes
+  int vals_nz_count = 0;
+  for (int i = 0; i < 32; i++)
+    vals_nz_count += popcount8(ptrmeta[i]);
+
+  // Reconstruct reso array (256 bytes), placing bytes at positions indicated by meta bits
+  uint8_t *ptrreso = resotbl + SIZE_RESO * layn;
+  memset(ptrreso, 0, SIZE_RESO);
+
+  int val_read = 0;
+  for (int i = 0; i < 256 && val_read < vals_nz_count; i++) {
+    int mbyte = i >> 3;
+    uint8_t mmask = static_cast<uint8_t>(0x80 >> (i % 8));
+    if (ptrmeta[mbyte] & mmask) {
+      ptrreso[i] = ReadTableByte();
+      if (tbleof)
+        return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: truncated v2 vals");
+      val_read++;
+    }
+  }
+
+  // Padding after vals to even length
+  if (vals_nz_count % 2 != 0)
+    ReadTableByte();
+
   return vok;
 }
 
@@ -180,9 +298,9 @@ verr VHRDropReso::RecoverCell(std::vector<uint8_t> &memblksrc, size_t offset,
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/mods/VHRDropReso/VHRDropReso.cpp
- * Revision         : 0.2.0
- * Content size     : 4706
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : 88d5be0ff773d0599862a1375bb85919
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 8141
+ * Date / Time      : 01-01-2027 22:49:29
+ * MD5              : 0a9c3cbee959d4f1115eb9480cb906ec
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

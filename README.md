@@ -3,7 +3,7 @@
 
 
 [![C++](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://isocpp.org/)
-[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](README.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-blue.svg)](README.md)
 [![CMake](https://img.shields.io/badge/CMake-3.16+-green.svg)](https://cmake.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Author](https://img.shields.io/badge/Author-Viktor%20Glebov-blue.svg)](https://github.com/vigatron)
@@ -19,7 +19,8 @@
 
 ## Description
 
-`pushk2pre3rdrop` — representation-first compression filter `rdrop` for the PUSHK archiver. It splits an input file into an RDROP transformation table and a transformed file (`-split` mode), and restores the original file from them (`-merge` mode).
+`pushk2pre3rdrop` — representation-first compression filter `rdrop` for the PUSHK archiver.  
+It splits an input file into an RDROP transformation table and a transformed file (`-split` mode), and restores the original file from them (`-merge` mode).
 
 ---
 
@@ -27,11 +28,11 @@
 
 ```bash
 pushk2pre3rdrop -split -infile <file_name_input> -rdroptbl <file_name_rdroptbl> -outfile <file_name_output> \
-                [-count <count>] -blocksize <block_size> [-offset <start_offset>] [-laysmax <laysmax>] \
-                [-outlogfolder <log_folder>]
+                [-count <count>] -blocksize <block_size> [-offset <start_offset>] [-laysmax <laysmax>] [-fmtver <format_version>] \
+                [-outlogfolder <log_folder>] [-quiet]
 
 pushk2pre3rdrop -merge -infile <file_name_input> -rdroptbl <file_name_rdroptbl> -outfile <file_name_output> \
-                -count <count> -blocksize <block_size> [-offset <start_offset>]
+                -count <count> -blocksize <block_size> [-offset <start_offset>] [-fmtver <format_version>] [-quiet]
 
 pushk2pre3rdrop -v | --version
 pushk2pre3rdrop -h | --help
@@ -49,9 +50,33 @@ pushk2pre3rdrop -h | --help
 | `-count`            | Number of blocks to process, `1..256`; for `-split`, `0` or omitted = auto-calculate from file size (`-merge` requires explicit `1..256`) |
 | `-blocksize`        | Size of each block in bytes, `1..16384` (max 16 KiB, required) |
 | `-laysmax`          | Maximum number of RDROP layers for split, `1..32`, default `16` (`-split` only) |
+| `-fmtver`           | RDROP table format version: `1` = std, `2` = fpga, default `1` (both `-split` and `-merge`) |
 | `-outlogfolder`     | Folder for split logs and unpacked layer tables, default: next to `-outfile` (`-split` only) |
+| `-quiet`            | Suppress all debug output (RDBG console + log file) |
 | `-v`, `--version`   | Print version and exit |
 | `-h`, `--help`      | Print version and usage and exit |
+
+### RDROP Table Format Versions (`-fmtver`)
+
+| Version | Description | Header | Block size | Notes |
+|---------|-------------|--------|------------|-------|
+| `1` (std) | Standard format | 1 byte: layer count | `1..16384` (required) | Zero-stripping, no padding |
+| `2` (fpga) | FPGA-friendly format | 2 bytes: `laycount_exp`, `bsize_exp` | power of 2, `1..4096` | Zero-stripping + 16-bit alignment padding; `-blocksize` and `-count` optional for `-merge` (read from header / file size) |
+
+- **v1** — classic RDROP table format. Header: 1 byte (`laycount`). Layers are written without alignment.
+- **v2** — format oriented towards hardware implementation (FPGA). Header: 2 bytes (`laycount_exp`, `bsize_exp`, where `laycount = 1 << laycount_exp`, `bsize = 1 << bsize_exp`). After fields `meta` and `vals` of each layer, a 1-byte padding (zero) is added when length is odd, so each layer starts at an even offset.
+
+Detailed specification: [docs/format/format_v1.md](docs/format/format_v1.md) and [docs/format/format_v2.md](docs/format/format_v2.md).
+
+Example of v2 usage:
+
+```bash
+pushk2pre3rdrop -split -infile data.bin -rdroptbl data.rdrop.bin -outfile data.out.bin -blocksize 64 -fmtver 2
+pushk2pre3rdrop -merge -infile data.out.bin -rdroptbl data.rdrop.bin -outfile data.restored.bin -fmtver 2
+```
+
+Note: for v2, `-blocksize` and `-count` are not required to be specified for `-merge` — block size and number of blocks are read from the table header and file size. If specified, they must match the table header and file size.
+
 
 
 ### Build
@@ -89,11 +114,17 @@ where :
 
 External libraries are provided as git submodules in `src/extmods/` (read-only — do not edit):
 
-| Library | Version | Link | CMake target | Purpose |
-| --- | --- | --- | --- | --- |
-| vhlibplatform | 0.5.0 | <https://github.com/vigatron/vhlibplatform> | `vhlib_platform` | Platform utilities: `verr`/`vok`/`verrmsg`, `VHBits`, assertions, constants |
-| vhlibargs | 0.2.1 | <https://github.com/vigatron/vhlibargs> | `vhlib_args` | Header-only C++17 command-line arguments parser (`argsparser.hpp`) |
-| vhlibfsys | 0.1.4 | <https://github.com/vigatron/vhlibfsys> | `vhlib_fsys` | Filesystem helpers and 64-bit binary file I/O (`VHFile`, `VHFSYS`) |
+| Library | Version | Link | CMake target |
+| --- | --- | --- | --- |
+| vhlibplatform | 0.5.0 | <https://github.com/vigatron/vhlibplatform> | `vhlib_platform` |
+| vhlibargs | 0.2.1 | <https://github.com/vigatron/vhlibargs> | `vhlib_args` |
+| vhlibfsys | 0.1.4 | <https://github.com/vigatron/vhlibfsys> | `vhlib_fsys` |
+
+| Library | Purpose |
+| --- | --- |
+| vhlibplatform | Platform utilities: `verr`/`vok`/`verrmsg`, `VHBits`, assertions, constants |
+| vhlibargs | Header-only C++17 command-line arguments parser (`argsparser.hpp`) |
+| vhlibfsys | Filesystem helpers and 64-bit binary file I/O (`VHFile`, `VHFSYS`) |
 
 Clone with `git clone --recurse-submodules …` or fetch them with `git submodule update --init --recursive`. See [docs/extmods.md](docs/extmods.md) for details.
 
@@ -150,7 +181,7 @@ using the same *filter configuration parameters*.
 
 ### Archiving Tools
 
-Table sources: [docs/arch_ver.md](docs/arch_ver.md), [docs/arch_params.md](docs/arch_params.md).
+Table sources: [docs/generated/arch_ver.md](docs/generated/arch_ver.md), [docs/generated/arch_params.md](docs/generated/arch_params.md).
 
 |  Archiver  |  Version  |  Info  |
 |--------|-----------|--------|
@@ -194,14 +225,14 @@ Maximum compression rate parameters:
 | example10b.bin | 16384 | a1143482d7b07abd139c14b593164601 |
 
 
-### RDrop Transformation table
+### RDrop Transformation table V1 / V2
 
-| File Name  | Size   | MD5    |
-|------------|--------|--------|
-| example7bd.bin.rdrop.bin | 398 | e7bec371460867efdd2290e45a4ffa3b |
-| example8d.bin.rdrop.bin | 18 | 3de54bf07901356534a41f250d9c4fe3 |
-| example9bd.bin.rdrop.bin | 358 | fda2bb8fc7604e6f9b0198eb699c03b4 |
-| example10bd.bin.rdrop.bin | 212 | 2d27197d29f8d57f7f7e07ba904456eb |
+| Example | RDrop V1 size | RDrop V2 size |
+|---------|---------------|---------------|
+| example7b.bin |         398 B |         400 B |
+| example8.bin  |          18 B |          20 B |
+| example9b.bin |         358 B |         362 B |
+| example10b.bin|         212 B |         222 B |
 
 
 ### Transformed files
@@ -214,7 +245,7 @@ Maximum compression rate parameters:
 | example10bd.bin | 16384 | 43fdfe3c995b48a50ed100a3a647fdfc |
 
 
-### Restored files
+### Restored files V1 / V2
 
 | File Name  | Size   | MD5    |
 |------------|--------|--------|
@@ -225,7 +256,7 @@ Maximum compression rate parameters:
 
 ***Verification notes:***  
 *Restored files are byte-identical to the original source files (MD5 verified).*  
-*All transformations are reversible!*  *( Все трансформации обратимы! )*  
+*All transformations are reversible!*  
 
 ---
 
@@ -249,26 +280,57 @@ Maximum compression rate parameters:
 | example10bd.bin | 16384 | 898 |741 |689 |813 |736 |663 |672 |883 |752 |876 |
 
 
-### Compression benchmark — RDrop tables
+### Compression benchmark — RDrop tables V1
 
-Source: [docs/pack_rdrop.md](docs/pack_rdrop.md).
+Source: [docs/generated/pack_rdrop_v1.md](docs/generated/pack_rdrop_v1.md).
 
 | File Name  | bin    | zip |rar |lzma |7z |xz |zstd |brotli |bzip2 |gzip |arj |
 |------------|--------|---|---|---|---|---|---|---|---|---|---|
-| example7bd.bin.rdrop.bin | 398 | 537 |461 |326 |469 |372 |356 |358 |490 |382 |527 |
-| example8d.bin.rdrop.bin | 18 | 213 |107 |39 |176 |76 |31 |23 |57 |59 |176 |
-| example9bd.bin.rdrop.bin | 358 | 427 |335 |240 |382 |284 |242 |239 |301 |272 |387 |
-| example10bd.bin.rdrop.bin | 212 | 329 |244 |138 |281 |184 |147 |147 |183 |173 |300 |
+| example7b.bin.out.bin.rdropv1.bin | 398 | 555 |471 |326 |485 |372 |356 |358 |490 |391 |545 |
+| example8.bin.out.bin.rdropv1.bin | 18 | 231 |116 |39 |192 |76 |31 |23 |57 |68 |194 |
+| example9b.bin.out.bin.rdropv1.bin | 358 | 445 |345 |240 |398 |284 |242 |239 |301 |281 |405 |
+| example10b.bin.out.bin.rdropv1.bin | 212 | 347 |254 |138 |305 |184 |147 |147 |183 |182 |318 |
+
+### Compression benchmark — RDrop tables V2
+
+Source: [docs/generated/pack_rdrop_v2.md](docs/generated/pack_rdrop_v2.md).
+
+| File Name  | bin    | zip |rar |lzma |7z |xz |zstd |brotli |bzip2 |gzip |arj |
+|------------|--------|---|---|---|---|---|---|---|---|---|---|
+| example7b.bin.out.bin.rdropv2.bin | 400 | 557 |472 |328 |487 |376 |358 |360 |493 |393 |549 |
+| example8.bin.out.bin.rdropv2.bin | 20 | 233 |118 |40 |194 |76 |33 |25 |59 |70 |196 |
+| example9b.bin.out.bin.rdropv2.bin | 362 | 449 |352 |243 |402 |288 |245 |243 |305 |285 |409 |
+| example10b.bin.out.bin.rdropv2.bin | 222 | 355 |259 |145 |311 |192 |154 |158 |197 |190 |324 |
 
 ---
 
-##### PUSHK "MOVE" Filter
+### Links & References
 
-- https://vigatron.github.io/pushk2pre1move/
+Related projects, format specifications, and project resources.
 
-##### .cells format description
+#### Related projects
 
-- https://vigatron.github.io/formats/cells/
+| Project | Description | Link |
+|---------|-------------|------|
+| **vhlibvrdrop** | FPGA-oriented Verilog RTL port | [vigatron/vhlibvrdrop](https://github.com/vigatron/vhlibvrdrop) |
+| **PUSHK "MOVE" Filter** | Companion prefilter in the PUSHK archiver family | [pushk2pre1move](https://vigatron.github.io/pushk2pre1move/) |
+
+**vhlibvrdrop** — Verilog-optimised BF16 realisation of Blockwise Histogram Packing via Layered Gap-Drop — reversible compression prefilter.
+
+#### Format specs
+
+| Format | Description | Link |
+|--------|-------------|------|
+| **.cells** | Low-level cell format description | [vigatron.github.io/formats/cells/](https://vigatron.github.io/formats/cells/) |
+| **RDROP v1** | Standard RDROP table format (`docs/format/format_v1.md`) | [format_v1.md](docs/format/format_v1.md) |
+| **RDROP v2** | FPGA-friendly RDROP table format (`docs/format/format_v2.md`) | [format_v2.md](docs/format/format_v2.md) |
+
+#### Project resources
+
+- [Releases](https://github.com/vigatron/pushk2pre3rdrop/releases) — changelogs and binaries
+- [Issues](https://github.com/vigatron/pushk2pre3rdrop/issues) — bug reports and feature requests
+
+If you run into something unexpected or have a suggestion, feel free to open an issue.
 
 ---
 
