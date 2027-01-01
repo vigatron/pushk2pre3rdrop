@@ -62,19 +62,19 @@ pushk2pre3rdrop -h | --help
 | `1` (std) | Standard format | 1 byte: layer count | `1..16384` (required) | Zero-stripping, no padding |
 | `2` (fpga) | FPGA-friendly format | 2 bytes: `laycount_exp`, `bsize_exp` | power of 2, `1..4096` | Zero-stripping + 16-bit alignment padding; `-blocksize` and `-count` optional for `-merge` (read from header / file size) |
 
-- **v1** — классический формат таблицы RDROP. Заголовок: 1 байт (`laycount`). Слои записываются без выравнивания.
-- **v2** — формат, ориентированный на аппаратную реализацию (FPGA). Заголовок: 2 байта (`laycount_exp`, `bsize_exp`, где `laycount = 1 << laycount_exp`, `bsize = 1 << bsize_exp`). После полей `meta` и `vals` каждого слоя добавляется 1-байтовый padding (ноль) при нечётной длине, чтобы каждый слой начинался на чётном оффсете.
+- **v1** — classic RDROP table format. Header: 1 byte (`laycount`). Layers are written without alignment.
+- **v2** — format oriented towards hardware implementation (FPGA). Header: 2 bytes (`laycount_exp`, `bsize_exp`, where `laycount = 1 << laycount_exp`, `bsize = 1 << bsize_exp`). After fields `meta` and `vals` of each layer, a 1-byte padding (zero) is added when length is odd, so each layer starts at an even offset.
 
-Подробная спецификация: [docs/format/format_v1.md](docs/format/format_v1.md) и [docs/format/format_v2.md](docs/format/format_v2.md).
+Detailed specification: [docs/format/format_v1.md](docs/format/format_v1.md) and [docs/format/format_v2.md](docs/format/format_v2.md).
 
-Пример использования v2:
+Example of v2 usage:
 
 ```bash
 pushk2pre3rdrop -split -infile data.bin -rdroptbl data.rdrop.bin -outfile data.out.bin -blocksize 64 -fmtver 2
 pushk2pre3rdrop -merge -infile data.out.bin -rdroptbl data.rdrop.bin -outfile data.restored.bin -fmtver 2
 ```
 
-Примечание: для v2 `-blocksize` и `-count` указывать при `-merge` не обязательно — размер блока и количество блоков считываются из заголовка таблицы и размера файла. Если указаны, они должны совпадать с заголовком таблицы и размером файла.
+Note: for v2, `-blocksize` and `-count` are not required to be specified for `-merge` — block size and number of blocks are read from the table header and file size. If specified, they must match the table header and file size.
 
 
 
@@ -249,7 +249,7 @@ Maximum compression rate parameters:
 
 ***Verification notes:***  
 *Restored files are byte-identical to the original source files (MD5 verified).*  
-*All transformations are reversible!*  *( Все трансформации обратимы! )*  
+*All transformations are reversible!*  
 
 ---
 

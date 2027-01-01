@@ -1,91 +1,91 @@
-# Формат файла таблицы RDROP (`*.rdrop.bin`)
+# RDROP Table File Format (`*.rdrop.bin`)
 
-Версия формата: **v1**  
-Ревизия библиотеки: **0.2.1**  
-Язык: русский / English
-
----
-
-## 1. Назначение
-
-Файл таблицы RDROP (`-rdroptbl`, расширение `.rdrop.bin`) содержит сериализованные таблицы преобразований фильтра `rdrop`.
-
-- В режиме **`-split`** файл создаётся из исходного файла: данные делятся на блоки, для каждого блока вычисляются «сбросы» (deltas) по слоям, и результат записывается в таблицу.
-- В режиме **`-merge`** таблица читается и используется для обратного восстановления исходных байт из трансформированного файла.
-
-Оба файла — таблица и трансформированный файл — вместе позволяют однозначно восстановить исходный файл (трансформация обратима).
+Format version: **v1**  
+Library revision: **0.2.1**  
+Language: English
 
 ---
 
-## 2. Связь с параметрами командной строки
+## 1. Purpose
 
-| Параметр | Значение в контексте таблицы |
-|----------|------------------------------|
-| `-rdroptbl` | Путь к файлу таблицы RDROP (обязателен в обоих режимах) |
-| `-blocksize` | Размер одного блока (ячейки) в байтах, `1..16384` (макс. 16 KiB) |
-| `-count` | Количество блоков, `1..256` (`-split`: `0` или не указано = авторасчёт; `-merge`: обязателен `1..256`) |
-| `-offset` | Начальное смещение в исходном файле, байт, по умолчанию `0` |
-| `-laysmax` | Максимальное число слоёв, `1..32`, по умолчанию `16` (только `-split`) |
-| `-fmtver` | Версия формата таблицы: `1` = std, `2` = fpga, по умолчанию `1` |
+The RDROP table file (`-rdroptbl`, extension `.rdrop.bin`) contains serialized transformation tables of the `rdrop` filter.
 
-Пример имени файла в проекте: `example10bd.bin.rdrop.bin`.
+- In **`-split`** mode the file is created from the input file: data is split into blocks, "drops" (deltas) are computed per block per layer, and the result is written to the table.
+- In **`-merge`** mode the table is read and used to restore original bytes from the transformed file.
+
+Together — the table and the transformed file — allow unambiguous restoration of the original file (the transformation is reversible).
 
 ---
 
-## 3. Общая байтовая схема файла
+## 2. Relation to Command-Line Parameters
 
-Файл не содержит магических байт, сигнатуры или поля версии. Версия определяется внешним контекстом (документацией и версией приложения).
+| Parameter | Value in table context |
+|-----------|------------------------|
+| `-rdroptbl` | Path to RDROP table file (required in both modes) |
+| `-blocksize` | Size of one block (cell) in bytes, `1..16384` (max 16 KiB) |
+| `-count` | Number of blocks, `1..256` (`-split`: `0` or omitted = auto-calculate; `-merge`: required `1..256`) |
+| `-offset` | Start offset in the source file, bytes, default `0` |
+| `-laysmax` | Maximum number of layers, `1..32`, default `16` (`-split` only) |
+| `-fmtver` | Table format version: `1` = std, `2` = fpga, default `1` |
+
+Example file name in the project: `example10bd.bin.rdrop.bin`.
+
+---
+
+## 3. Overall File Byte Layout
+
+The file contains no magic bytes, signature, or version field. The version is determined by external context (documentation and application version).
 
 ```
-+0        1 байт  laycnt        — число непустых слоёв (1..32)
-+1...     N байт  слой 0
-+...      N байт  слой 1
++0        1 byte  laycnt        — number of non-empty layers (1..32)
++1...     N bytes layer 0
++...      N bytes layer 1
 ...                 ...
-            слой (laycnt - 1)
+          layer (laycnt - 1)
 ```
 
-Слои идут подряд друг за другом. Внутри каждого слоя ненулевые участки сжимаются по принципу zero-stripping: байты, равные `0`, не записываются.
+Layers follow one after another. Inside each layer, non-zero sections are compressed using zero-stripping: bytes equal to `0` are not written.
 
-Максимальный размер файла без учёта вырезания нулей:
+Maximum file size without zero-stripping:
 
 ```
-1 + 32 × (4 + 32 + 256) = 9345 байт
+1 + 32 × (4 + 32 + 256) = 9345 bytes
 ```
 
 ---
 
-## 4. Структура одного слоя
+## 4. Structure of One Layer
 
-Каждый слой записывается в следующем порядке:
+Each layer is written in the following order:
 
-| Поле | Размер | Описание |
-|------|--------|----------|
-| `premeta` | 4 байта | 32-битная маска (MSB-first). Бит `i` равен `1`, если `meta[i] != 0` (т. е. если в 32-байтовом массиве мета-слоя есть ненулевые байты) |
-| `meta` (только ненулевые байты) | 0..32 байта | Байты мета-маски над 256 записями таблицы дропа (256 бит, MSB-first). Пишутся только байты, для которых установлен соответствующий бит в `premeta` |
-| `droptbl` (только ненулевые байты) | 0..256 байта | Значения «сброса» для записей `j = 0..255`. Пишутся только байты, для которых установлен соответствующий бит в `meta` |
+| Field | Size | Description |
+|-------|------|-------------|
+| `premeta` | 4 bytes | 32-bit mask (MSB-first). Bit `i` equals `1` if `meta[i] != 0` (i.e. if the 32-byte meta-layer array contains non-zero bytes) |
+| `meta` (non-zero bytes only) | 0..32 bytes | Meta-mask bytes over 256 drop table records (256 bits, MSB-first). Only bytes are written for which the corresponding bit in `premeta` is set |
+| `droptbl` (non-zero bytes only) | 0..256 bytes | "Drop" values for records `j = 0..255`. Only bytes are written for which the corresponding bit in `meta` is set |
 
-### Порядок битов
+### Bit Order
 
-Все биты нумеруются **MSB-first**: бит `0` — это старший бит (`0x80`) первого байта поля. Реализовано в `VHBits::BitVal` / `VHBits::splidx`.
+All bits are numbered **MSB-first**: bit `0` is the most significant bit (`0x80`) of the first byte of the field. Implemented in `VHBits::BitVal` / `VHBits::splidx`.
 
-Пример для `premeta` (4 байта = 32 бита):
+Example for `premeta` (4 bytes = 32 bits):
 
 ```
-premeta[0]: бит 0..7  correspond to meta[0] .. meta[7]
-premeta[1]: бит 8..15 correspond to meta[8] .. meta[15]
-premeta[2]: бит 16..23 correspond to meta[16] .. meta[23]
-premeta[3]: бит 24..31 correspond to meta[24] .. meta[31]
+premeta[0]: bit 0..7  correspond to meta[0] .. meta[7]
+premeta[1]: bit 8..15 correspond to meta[8] .. meta[15]
+premeta[2]: bit 16..23 correspond to meta[16] .. meta[23]
+premeta[3]: bit 24..31 correspond to meta[24] .. meta[31]
 ```
 
-Для `meta` (32 байта = 256 бит): бит `j` соответствует записи `droptbl[j]`.
+For `meta` (32 bytes = 256 bits): bit `j` corresponds to record `droptbl[j]`.
 
 ---
 
-## 5. Семантика значений и восстановление
+## 5. Value Semantics and Recovery
 
-Каждая ненулевая запись `droptbl[lay][j] = delta` означает «сдвиг» величины `delta` для ячейки `j` на слое `lay`.
+Each non-zero record `droptbl[lay][j] = delta` means a "shift" by value `delta` for cell `j` on layer `lay`.
 
-При восстановлении (`-merge`, `VHRDropReso::RecoverCell`) слои применяются **от старшего к младшему** (`lay = layerscount - 1` вниз до `0`):
+During recovery (`-merge`, `VHRDropReso::RecoverCell`), layers are applied **from highest to lowest** (`lay = layerscount - 1` down to `0`):
 
 ```
 for lay from layerscount-1 downto 0:
@@ -96,59 +96,59 @@ for lay from layerscount-1 downto 0:
                 ptr[i] += upval
 ```
 
-Где `celln` — индекс ячейки (блока) в пределах обработанного диапазона.
+Where `celln` is the cell (block) index within the processed range.
 
 ---
 
-## 6. Лимиты и ограничения
+## 6. Limits and Constraints
 
-| Параметр | Лимит | Источник |
-|----------|-------|----------|
-| Размер блока (`-blocksize`) | `1..16384` байт | `RDROP_BLOCK_SIZE_MIN / MAX` |
-| Количество блоков (`-count`) | `1..256` | `VHRDropLayers::Process` |
-| Число слоёв (`laycnt`) | `1..32` | `LAY_COUNT_MAX` |
-| Размер `meta` на слой | 32 байта (256 бит) | `SIZE_META` |
-| Размер таблицы дропа на слой | 256 записей | `SIZE_RESO` |
-| Размер `premeta` на слой | 4 байта (32 бита) | `VHRDropPreMeta` |
+| Parameter | Limit | Source |
+|-----------|-------|--------|
+| Block size (`-blocksize`) | `1..16384` bytes | `RDROP_BLOCK_SIZE_MIN / MAX` |
+| Number of blocks (`-count`) | `1..256` | `VHRDropLayers::Process` |
+| Number of layers (`laycnt`) | `1..32` | `LAY_COUNT_MAX` |
+| `meta` size per layer | 32 bytes (256 bits) | `SIZE_META` |
+| Drop table size per layer | 256 records | `SIZE_RESO` |
+| `premeta` size per layer | 4 bytes (32 bits) | `VHRDropPreMeta` |
 
 ---
 
-## 7. Связь с исходным кодом
+## 7. Relation to Source Code
 
-| Компонент | Файл | Функция |
+| Component | File | Function |
 |-----------|------|---------|
-| Сборка таблицы (split) | `src/mods/VHRDropLayers/VHRDropLayers.cpp` | `AssembleTable()` / `AssembleLayer(int ll)` |
-| Сборка слоя | `src/mods/VHRDropLayers/VHRDropLayers.cpp` | `AssembleLayer(int ll)` |
-| Парсинг таблицы (merge) | `src/mods/VHRDropReso/VHRDropReso.cpp` | `RestoreTable()` / `DecodeLayers()` |
-| Декодирование одного слоя | `src/mods/VHRDropReso/VHRDropReso.cpp` | `DecodeLayer(int layn)` |
-| Чтение premeta | `src/mods/VHRDropReso/VHRDropReso.cpp` | `ReadPremeta(int layn, uint8_t *premeta)` |
-| Восстановление ячейки | `src/mods/VHRDropReso/VHRDropReso.cpp` | `RecoverCell(...)` |
-| Битовые операции | `src/extmods/vhlibplatform/src/vhbits.hpp` | `VHBits::BitVal`, `VHBits::splidx` |
-| Пределы блоков | `src/mods/rdrop_limits.hpp` | `RDROP_BLOCK_SIZE_MIN / MAX` |
+| Table assembly (split) | `src/mods/VHRDropLayers/VHRDropLayers.cpp` | `AssembleTable()` / `AssembleLayer(int ll)` |
+| Layer assembly | `src/mods/VHRDropLayers/VHRDropLayers.cpp` | `AssembleLayer(int ll)` |
+| Table parsing (merge) | `src/mods/VHRDropReso/VHRDropReso.cpp` | `RestoreTable()` / `DecodeLayers()` |
+| Decoding a single layer | `src/mods/VHRDropReso/VHRDropReso.cpp` | `DecodeLayer(int layn)` |
+| Reading premeta | `src/mods/VHRDropReso/VHRDropReso.cpp` | `ReadPremeta(int layn, uint8_t *premeta)` |
+| Cell recovery | `src/mods/VHRDropReso/VHRDropReso.cpp` | `RecoverCell(...)` |
+| Bit operations | `src/extmods/vhlibplatform/src/vhbits.hpp` | `VHBits::BitVal`, `VHBits::splidx` |
+| Block limits | `src/mods/rdrop_limits.hpp` | `RDROP_BLOCK_SIZE_MIN / MAX` |
 
 ---
 
-## 8. Схематическая байтовая карта (пример, 2 слоя)
+## 8. Schematic Byte Map (example, 2 layers)
 
-Без хекс-дампов, только разметка полей:
+Without hex dumps, only field layout:
 
 ```
 +0  [01]              laycnt = 2
-+1  [04]              premeta[0..3]   слоя 0
-+5  [..]              ненулевые байты meta    слоя 0
-+.. [..]              ненулевые байты droptbl слоя 0
-+.. [04]              premeta[0..3]   слоя 1
-+.. [..]              ненулевые байты meta    слоя 1
-+.. [..]              ненулевые байты droptbl слой 1 (конец файла)
++1  [04]              premeta[0..3]   layer 0
++5  [..]              non-zero meta bytes    layer 0
++.. [..]              non-zero droptbl bytes layer 0
++.. [04]              premeta[0..3]   layer 1
++.. [..]              non-zero meta bytes    layer 1
++.. [..]              non-zero droptbl bytes layer 1 (end of file)
 ```
 
-Точные оффсеты зависят от количества ненулевых байт в `meta` и `droptbl` каждого слоя (zero-stripping).
+Exact offsets depend on the number of non-zero bytes in `meta` and `droptbl` of each layer (zero-stripping).
 
 ---
 
-## 9. Примечания
+## 9. Notes
 
-1. **Zero-stripping.** Нулевые байты в `meta` и `droptbl` не записываются. Восстановление их позиций возможно по битам масок `premeta` и `meta`. Поэтому размер файла вариативный и зависит от данных.
-2. **Порядок байт.** Файл не содержит полей размером более 1 байта, поэтому порядок байт (endianness) не важен; запись идёт в порядке памяти.
-3. **Обратимость.** При одинаковых параметрах (`-offset`, `-count`, `-blocksize`) пара «трансформированный файл + таблица» позволяет восстановить исходный файл байт в байт.
-4. **Версия формата.** Формат привязан к ревизии библиотеки `0.2.1`. Изменения в логике сборки/разбора таблицы могут требовать обновления данного документа.
+1. **Zero-stripping.** Zero bytes in `meta` and `droptbl` are not written. Their positions can be restored from the `premeta` and `meta` mask bits. Therefore the file size is variable and depends on the data.
+2. **Byte order.** The file contains no fields larger than 1 byte, so byte order (endianness) does not matter; data is written in memory order.
+3. **Reversibility.** With the same parameters (`-offset`, `-count`, `-blocksize`), the pair "transformed file + table" allows restoring the original file byte-for-byte.
+4. **Format version.** Format is tied to library revision `0.2.1`. Changes in table assembly/parsing logic may require updating this document.

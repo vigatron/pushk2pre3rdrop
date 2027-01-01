@@ -1,94 +1,94 @@
-# Формат файла таблицы RDROP v2 (`*.rdrop.bin`)
+# RDROP Table File Format v2 (`*.rdrop.bin`)
 
-Версия формата: **v2** — FPGA Friendly  
-Ревизия библиотеки: **0.2.1**  
-Язык: русский / English
-
----
-
-## 1. Назначение
-
-Файл таблицы RDROP v2 (`-rdroptbl`, расширение `.rdrop.bin`) содержит сериализованные таблицы преобразований фильтра `rdrop` в варианте, ориентированном на аппаратную реализацию (FPGA).
-
-Отличие от v1:
-- zero-stripping сохраняется (нулевые байты `meta` и `droptbl` не пишутся),
-- после записи ненулевых участков `meta` и `vals` добавляется выравнивание (padding) до 16-битной границы — заполняется нулем при нечётном количестве байт,
-- размер файла остаётся вариативным, но каждый слой начинается на чётном оффсете, что упрощает адресацию в железе.
-
-Оба файла — таблица и трансформированный файл — вместе позволяют однозначно восстановить исходный файл (трансформация обратима).
+Format version: **v2** — FPGA Friendly  
+Library revision: **0.2.1**  
+Language: English
 
 ---
 
-## 2. Заголовок файла (строго 2 байта)
+## 1. Purpose
 
-Файл не содержит магических байт, сигнатуры или поля версии. Версия определяется внешним контекстом.
+The RDROP table file v2 (`-rdroptbl`, extension `.rdrop.bin`) contains serialized transformation tables of the `rdrop` filter in the variant oriented towards hardware implementation (FPGA).
 
-| Смещение | Размер | Поле | Значение | Фактический размер |
-|----------|--------|------|----------|-------------------|
-| +0 | 1 байт | `laycount_exp` | показатель степени двойки для числа слоёв | `laycount = 1 << laycount_exp`, макс. 32 |
-| +1 | 1 байт | `bsize_exp` | показатель степени двойки для размера блока | `bsize = 1 << bsize_exp`, макс. 4096 (4 KiB) |
+Differences from v1:
+- zero-stripping is preserved (zero bytes of `meta` and `droptbl` are not written),
+- after writing non-zero sections `meta` and `vals`, alignment (padding) to a 16-bit boundary is added — filled with zero when the number of bytes is odd,
+- file size remains variable, but each layer starts at an even offset, which simplifies addressing in hardware.
 
-Допустимые диапазоны:
+Together — the table and the transformed file — allow unambiguous restoration of the original file (the transformation is reversible).
+
+---
+
+## 2. File Header (strictly 2 bytes)
+
+The file contains no magic bytes, signature, or version field. The version is determined by external context.
+
+| Offset | Size | Field | Value | Actual size |
+|--------|------|-------|-------|-------------|
+| +0 | 1 byte | `laycount_exp` | exponent of two for the number of layers | `laycount = 1 << laycount_exp`, max 32 |
+| +1 | 1 byte | `bsize_exp` | exponent of two for block size | `bsize = 1 << bsize_exp`, max 4096 (4 KiB) |
+
+Allowed ranges:
 - `laycount_exp` ∈ {0..5} → `laycount` ∈ {1, 2, 4, 8, 16, 32}
 - `bsize_exp` ∈ {0..12} → `bsize` ∈ {1, 2, 4, …, 4096}
 
-Байты хранятся в том порядке, в котором указаны (без дополнительного переставления).
+Bytes are stored in the order indicated (without additional reordering).
 
 ---
 
-## 3. Структура одного слоя (zero-stripping + 16-bit alignment)
+## 3. Structure of One Layer (zero-stripping + 16-bit alignment)
 
-Каждый слой записывается в следующем порядке:
+Each layer is written in the following order:
 
-| Поле | Запись | Размер | Выравнивание |
-|------|--------|--------|--------------|
-| `premeta` | 4 байта, полная маска (MSB-first) | 4 байта | уже чётное |
-| `meta_nonzero` | только байты `meta[i] != 0`, i = 0..31 | 0..32 байта | padding 0..1 байт после поля, заполняется `0` |
-| `vals_nonzero` | только байты `droptbl[j] != 0`, j = 0..255 | 0..256 байта | padding 0..1 байт после поля, заполняется `0` |
+| Field | Write | Size | Alignment |
+|-------|-------|------|-----------|
+| `premeta` | 4 bytes, full mask (MSB-first) | 4 bytes | already even |
+| `meta_nonzero` | only bytes `meta[i] != 0`, i = 0..31 | 0..32 bytes | padding 0..1 byte after field, filled with `0` |
+| `vals_nonzero` | only bytes `droptbl[j] != 0`, j = 0..255 | 0..256 bytes | padding 0..1 byte after field, filled with `0` |
 
-### Порядок битов
+### Bit Order
 
-Все биты нумеруются **MSB-first**: бит 0 — это старший бит (`0x80`) первого байта поля.
+All bits are numbered **MSB-first**: bit 0 is the most significant bit (`0x80`) of the first byte of the field.
 
-- `premeta`-бит `i` равен `1`, если `meta[i] != 0` (i = 0..31).
-- `meta`-бит `j` равен `1`, если `droptbl[j] != 0` (j = 0..255).
+- `premeta`-bit `i` equals `1` if `meta[i] != 0` (i = 0..31).
+- `meta`-bit `j` equals `1` if `droptbl[j] != 0` (j = 0..255).
 
-### Как читатель определяет длину нуль-вырезанных участков
+### How the reader determines the length of zero-stripped sections
 
-1. Читает `premeta` (4 байта) → по установленным битам знает, сколько ненулевых байт `meta` следует прочитать.
-2. Читает ровно столько байт `meta`, сколько установлено битов в `premeta`.
-3. Если количество прочитанных байт `meta` нечётное — читает 1 байт padding (заполнен `0`) и игнорирует его.
-4. По битам `meta` знает, сколько ненулевых байт `vals` (droptbl) следует прочитать.
-5. Читает ровно столько байт `vals`, сколько установлено битов в `meta`.
-6. Если количество прочитанных байт `vals` нечётное — читает 1 байт padding (заполнен `0`) и игнорирует его.
+1. Reads `premeta` (4 bytes) → from set bits knows how many non-zero `meta` bytes to read.
+2. Reads exactly as many `meta` bytes as bits are set in `premeta`.
+3. If the number of read `meta` bytes is odd — reads 1 padding byte (filled with `0`) and ignores it.
+4. From `meta` bits knows how many non-zero `vals` (droptbl) bytes to read.
+5. Reads exactly as many `vals` bytes as bits are set in `meta`.
+6. If the number of read `vals` bytes is odd — reads 1 padding byte (filled with `0`) and ignores it.
 
 ---
 
-## 4. Общая байтовая карта файла
+## 4. Overall File Byte Map
 
 ```
-+0          laycount_exp   (1 байт)
-+1          bsize_exp      (1 байт)
-+2 ..       слой 0:
++0          laycount_exp   (1 byte)
++1          bsize_exp      (1 byte)
++2 ..       layer 0:
               premeta[4]
               meta_nonzero[0..32] + pad[0..1]
               vals_nonzero[0..256] + pad[0..1]
-+...        слой 1 (аналогично)
++...        layer 1 (same)
 ...
-            слой (laycount - 1) (последний)
+          layer (laycount - 1) (last)
 ```
 
-Каждый слой начинается на чётном оффсете, так как заголовок (2 Б) чётный, а все поля внутри слоя приводятся к чётной длине padding-байтом.
+Each layer starts at an even offset because the header (2 bytes) is even, and all fields inside a layer are aligned to even length with a padding byte.
 
-Размер файла вариативный и зависит от количества ненулевых байт в `meta` и `droptbl` каждого слоя.
+File size is variable and depends on the number of non-zero bytes in `meta` and `droptbl` of each layer.
 
 ---
 
-## 5. Семантика значений и восстановление
+## 5. Value Semantics and Recovery
 
-Каждая ненулевая запись `droptbl[lay][j] = delta` означает «сдвиг» величины `delta` для ячейки `j` на слое `lay`.
+Each non-zero record `droptbl[lay][j] = delta` means a "shift" by value `delta` for cell `j` on layer `lay`.
 
-При восстановлении (`-merge`) слои применяются **от старшего к младшему** (`lay = laycount-1` вниз до 0):
+During recovery (`-merge`) layers are applied **from highest to lowest** (`lay = laycount-1` down to 0):
 
 ```
 for lay from laycount-1 downto 0:
@@ -99,57 +99,56 @@ for lay from laycount-1 downto 0:
                 ptr[i] += upval
 ```
 
-Где `celln` — индекс ячейки (блока) в пределах обработанного диапазона.
+Where `celln` is the cell (block) index within the processed range.
 
 ---
 
-## 6. Лимиты и ограничения
+## 6. Limits and Constraints
 
-| Параметр | Лимит | Кодирование в заголовке |
-|----------|-------|------------------------|
-| Число слоёв (`laycount`) | 1, 2, 4, 8, 16, 32 | `laycount_exp` ∈ {0..5} |
-| Размер блока (`bsize`) | 1..4096 байт (степень двойки) | `bsize_exp` ∈ {0..12} |
-| Размер `meta` на слой | 32 байта (256 бит) | фиксировано |
-| Размер таблицы дропа на слой | 256 записей | фиксировано |
-| Размер `premeta` на слой | 4 байта (32 бита) | фиксировано |
+| Parameter | Limit | Header encoding |
+|-----------|-------|-----------------|
+| Number of layers (`laycount`) | 1, 2, 4, 8, 16, 32 | `laycount_exp` ∈ {0..5} |
+| Block size (`bsize`) | 1..4096 bytes (power of two) | `bsize_exp` ∈ {0..12} |
+| `meta` size per layer | 32 bytes (256 bits) | fixed |
+| Drop table size per layer | 256 records | fixed |
+| `premeta` size per layer | 4 bytes (32 bits) | fixed |
 
 ---
 
-## 7. Отличия v1 → v2
+## 7. Differences v1 → v2
 
-| Признак | v1 | v2 |
-|---------|-----|-----|
-| Заголовок | 1 байт `laycount` | 2 байта (`laycount_exp`, `bsize_exp`) |
-| Zero-stripping | Есть | Есть |
-| Выравнивание | Нет | 16-bit после `meta` и после `vals` (padding `0`) |
+| Attribute | v1 | v2 |
+|-----------|-----|-----|
+| Header | 1 byte `laycount` | 2 bytes (`laycount_exp`, `bsize_exp`) |
+| Zero-stripping | Yes | Yes |
+| Alignment | None | 16-bit after `meta` and after `vals` (padding `0`) |
 | Max layers | 32 | 32 |
 | Max bsize | 16384 | 4096 |
-| Длина полей внутри слоя | Переменная, без padding | Переменная, с padding до чётной длины |
-| Расширение файла | `.rdrop.bin` | `.rdrop.bin` |
+| Field length inside layer | Variable, no padding | Variable, with padding to even length |
+| File extension | `.rdrop.bin` | `.rdrop.bin` |
 
 ---
 
-## 8. Связь с кодом (прототип v1)
+## 8. Relation to Code (v1 prototype)
 
-Формат v2 является планируемым развитием v1. Семантика прототипируется в существующих модулях v1:
+Format v2 is a planned evolution of v1. Prototype semantics are implemented in existing v1 modules:
 
-| Компонент | Файл | Функция |
+| Component | File | Function |
 |-----------|------|---------|
-| Сборка таблицы (split) | `src/mods/VHRDropLayers/VHRDropLayers.cpp` | `AssembleTable()` / `AssembleLayer(int ll)` |
-| Сборка слоя | `src/mods/VHRDropLayers/VHRDropLayers.cpp` | `AssembleLayer(int ll)` |
-| Парсинг таблицы (merge) | `src/mods/VHRDropReso/VHRDropReso.cpp` | `RestoreTable()` / `DecodeLayers()` |
-| Декодирование одного слоя | `src/mods/VHRDropReso/VHRDropReso.cpp` | `DecodeLayer(int layn)` |
-| Чтение premeta | `src/mods/VHRDropReso/VHRDropReso.cpp` | `ReadPremeta(int layn, uint8_t *premeta)` |
-| Восстановление ячейки | `src/mods/VHRDropReso/VHRDropReso.cpp` | `RecoverCell(...)` |
-| Битовые операции | `src/extmods/vhlibplatform/src/vhbits.hpp` | `VHBits::BitVal`, `VHBits::splidx` |
-| Пределы блоков | `src/mods/rdrop_limits.hpp` | `RDROP_BLOCK_SIZE_MIN / MAX` |
+| Table assembly (split) | `src/mods/VHRDropLayers/VHRDropLayers.cpp` | `AssembleTable()` / `AssembleLayer(int ll)` |
+| Layer assembly | `src/mods/VHRDropLayers/VHRDropLayers.cpp` | `AssembleLayer(int ll)` |
+| Table parsing (merge) | `src/mods/VHRDropReso/VHRDropReso.cpp` | `RestoreTable()` / `DecodeLayers()` |
+| Decoding a single layer | `src/mods/VHRDropReso/VHRDropReso.cpp` | `DecodeLayer(int layn)` |
+| Reading premeta | `src/mods/VHRDropReso/VHRDropReso.cpp` | `ReadPremeta(int layn, uint8_t *premeta)` |
+| Cell recovery | `src/mods/VHRDropReso/VHRDropReso.cpp` | `RecoverCell(...)` |
+| Bit operations | `src/extmods/vhlibplatform/src/vhbits.hpp` | `VHBits::BitVal`, `VHBits::splidx` |
+| Block limits | `src/mods/rdrop_limits.hpp` | `RDROP_BLOCK_SIZE_MIN / MAX` |
 
 ---
 
-## 9. Примечания
+## 9. Notes
 
-1. **Zero-stripping с padding.** Нулевые байты в `meta` и `droptbl` не записываются. После каждого ненулевого участка (`meta_nonzero`, `vals_nonzero`) добавляется 1 байт padding со значением `0`, если длина участка нечётная, чтобы следующий блок начинался на чётном оффсете.
-2. **Порядок байт.** Файл не содержит полей размером более 1 байта внутри слоёв; заголовок хранится в указанном порядке байт без перестановки.
-3. **Обратимость.** При одинаковых параметрах (`-offset`, `-count`, `-blocksize`) пара «трансформированный файл + таблица» позволяет восстановить исходный файл байт в байт.
-4. **Версия формата.** Формат привязан к ревизии библиотеки `0.2.1`. Изменения в логике сборки/разбора таблицы могут требовать обновления данного документа.
-
+1. **Zero-stripping with padding.** Zero bytes in `meta` and `droptbl` are not written. After each non-zero section (`meta_nonzero`, `vals_nonzero`), 1 padding byte with value `0` is added if the section length is odd, so the next block starts at an even offset.
+2. **Byte order.** The file contains no fields larger than 1 byte inside layers; the header is stored in the indicated byte order without reordering.
+3. **Reversibility.** With the same parameters (`-offset`, `-count`, `-blocksize`), the pair "transformed file + table" allows restoring the original file byte-for-byte.
+4. **Format version.** Format is tied to library revision `0.2.1`. Changes in table assembly/parsing logic may require updating this document.
