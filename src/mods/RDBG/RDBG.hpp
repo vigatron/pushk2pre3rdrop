@@ -35,6 +35,9 @@ public:
    */
   void setid(uint8_t idd, std::string fname);
 
+  /** @brief Enable or disable all debug output (console + file). */
+  void setEnabled(bool enabled);
+
   /** @brief Flush pending output. */
   void fls();
 

@@ -63,6 +63,7 @@ void VHAppArgs::RegisterKeys()
     keys_.push_back(VHCLIArgOpt("--version", false, "print version and exit"));
     keys_.push_back(VHCLIArgOpt("-h", false, "print help and exit"));
     keys_.push_back(VHCLIArgOpt("--help", false, "print help and exit"));
+    keys_.push_back(VHCLIArgOpt("-quiet", false, "suppress debug output"));
 }
 
 /**
@@ -90,6 +91,11 @@ bool VHAppArgs::IsVersion() const
 bool VHAppArgs::IsHelp() const
 {
     return parser_.GetOpt("-h") || parser_.GetOpt("--help");
+}
+
+bool VHAppArgs::IsQuiet() const
+{
+    return parser_.GetOpt("-quiet");
 }
 
 /**

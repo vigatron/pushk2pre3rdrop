@@ -65,8 +65,8 @@ private:
   static constexpr int SIZE_META = 32;
   static constexpr int SIZE_RESO = 256;
 
-  uint8_t metatbl[SIZE_META * LAYS_CNT];
-  uint8_t resotbl[SIZE_RESO * LAYS_CNT];
+  uint8_t metatbl[SIZE_META * LAYS_CNT] = {};
+  uint8_t resotbl[SIZE_RESO * LAYS_CNT] = {};
 
   /**
    * @brief Decode all layers from the table buffer (v1).

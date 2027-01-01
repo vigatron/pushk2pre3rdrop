@@ -19,6 +19,7 @@
 #include "app_version.hpp"
 #include "VHAppArgs.hpp"
 #include "errors.hpp"
+#include "RDBG/RDBG.hpp"
 
 #include <iostream>
 #include <string>
@@ -60,7 +61,13 @@ int main(int argc, char *argv[])
 
     verr rret = args.Parse();
     if (rret != vok)
+    {
+        std::cerr << "Error: failed to parse command-line arguments (code " << rret << ")" << std::endl;
         return static_cast<int>(rret);
+    }
+
+    if (args.IsQuiet())
+        dbg.setEnabled(false);
 
     if (args.IsVersion())
     {

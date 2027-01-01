@@ -24,6 +24,8 @@
 #include "vhplatform.hpp"
 
 #include <cstdint>
+#include <filesystem>
+#include <string>
 #include <vector>
 
 //-----------------------------------------------------------
@@ -58,6 +60,22 @@ verr func_merge(const VHAppArgs &args)
     // Check source file
     if (!VHFSYS::FileExist(fname_inp))
         return eError_InvalidFile_Input;
+
+    // Guard against files too large to hold in memory (max 256 blocks x 16 KiB = 4 MiB)
+    constexpr std::uint64_t MAX_FILE_SIZE = 4ull * 1024ull * 1024ull;
+    try
+    {
+        std::uint64_t fsize = std::filesystem::file_size(fname_inp);
+        if (fsize > MAX_FILE_SIZE)
+            return verrmsg(eError_InvalidFile_Input,
+                           "func_merge: source file too large (" +
+                           std::to_string(fsize) + " bytes, max " +
+                           std::to_string(MAX_FILE_SIZE) + ")");
+    }
+    catch (const std::filesystem::filesystem_error &)
+    {
+        return verrmsg(eError_InvalidFile_Input, "func_merge: cannot determine source file size");
+    }
 
     // Check rtable file
     if (!VHFSYS::FileExist(fname_tbl))
@@ -125,11 +143,21 @@ verr func_merge(const VHAppArgs &args)
         blen = blen_arg;
     }
 
-    // Resolve count: auto-calculate from file size if not provided
-    if (count == 0)
+    // Resolve count
+    if (fmtver == 1)
     {
-        const size_t remaining = memblksrc.size() - offset;
-        count = static_cast<int>((remaining + static_cast<size_t>(blen) - 1) / static_cast<size_t>(blen));
+        // v1: count is required explicitly (per format_v1.md / README)
+        if (count == 0)
+            return verrmsg(eError_InvalidParams, "func_merge: -count is required for v1 format");
+    }
+    else
+    {
+        // v2: auto-calculate from file size if not provided
+        if (count == 0)
+        {
+            const size_t remaining = memblksrc.size() - offset;
+            count = static_cast<int>((remaining + static_cast<size_t>(blen) - 1) / static_cast<size_t>(blen));
+        }
     }
 
     if (count < 1 || count > 256)

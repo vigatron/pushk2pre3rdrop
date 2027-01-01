@@ -86,6 +86,12 @@ public:
     int GetFmtVer() const;
 
     /**
+     * @brief Checks whether quiet flag was requested.
+     * @return true if -quiet was passed.
+     */
+    bool IsQuiet() const;
+
+    /**
      * @brief Checks whether positional (non-key) arguments were given.
      * @return true if at least one positional argument exists.
      */

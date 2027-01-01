@@ -48,6 +48,23 @@ verr func_split(const VHAppArgs &args)
     // Check & Load source file
     if (!VHFSYS::FileExist(fname_inp))
         return verrmsg(eError_InvalidFile_Input, "Source file not found: " + fname_inp);
+
+    // Guard against files too large to hold in memory (max 256 blocks x 16 KiB = 4 MiB)
+    constexpr std::uint64_t MAX_FILE_SIZE = 4ull * 1024ull * 1024ull;
+    try
+    {
+        std::uint64_t fsize = std::filesystem::file_size(fname_inp);
+        if (fsize > MAX_FILE_SIZE)
+            return verrmsg(eError_InvalidFile_Input,
+                           "func_split: source file too large (" +
+                           std::to_string(fsize) + " bytes, max " +
+                           std::to_string(MAX_FILE_SIZE) + ")");
+    }
+    catch (const std::filesystem::filesystem_error &)
+    {
+        return verrmsg(eError_InvalidFile_Input, "func_split: cannot determine source file size");
+    }
+
     std::vector<uint8_t> arrsrc = VHFSYS::ReadVectorFromFile(fname_inp);
     if (!arrsrc.size())
         return verrmsg(eError_EmptySourceFile, "Empty source file");
@@ -73,9 +90,9 @@ verr func_split(const VHAppArgs &args)
     uint32_t param_bcount = static_cast<uint32_t>(count_arg);
     if (!param_bcount)
     {
-        uint32_t rsize = arrsrc.size() - param_offs;
-        uint32_t blkround = (rsize % param_bsize) ? 1 : 0;
-        param_bcount = (rsize / param_bsize) + blkround;
+        size_t rsize = arrsrc.size() - static_cast<size_t>(param_offs);
+        int blkround = (rsize % static_cast<size_t>(param_bsize)) ? 1 : 0;
+        param_bcount = static_cast<uint32_t>((rsize / static_cast<size_t>(param_bsize)) + blkround);
         if (param_bcount > 256)
             return verrmsg(eError_InvalidParams, "func_split: calculated -count exceeds 256");
     }

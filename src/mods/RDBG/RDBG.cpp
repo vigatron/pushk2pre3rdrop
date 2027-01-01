@@ -38,8 +38,13 @@ bool Init(const std::string &filename) {
   return true;
 }
 
+// Master switch for all debug output (console + file)
+bool g_dbg_enabled = true;
+
 // Write a string to the file
 void Write(const std::string &text) {
+  if (!g_dbg_enabled)
+    return;
   if (outFile.is_open()) {
     outFile << text;
   }
@@ -48,6 +53,8 @@ void Write(const std::string &text) {
 
 // Write a char* to the file
 void Write(const char *text) {
+  if (!g_dbg_enabled)
+    return;
   if (outFile.is_open()) {
     outFile << text;
   }
@@ -79,6 +86,10 @@ void RDBG::setid(uint8_t idd, std::string fname) {
   id = idd;
   Close();
   Init(fname);
+}
+
+void RDBG::setEnabled(bool enabled) {
+  g_dbg_enabled = enabled;
 }
 
 void RDBG::fls() {}

@@ -23,6 +23,17 @@
 #include <algorithm>
 #include <cstring>
 
+namespace {
+uint8_t popcount8(uint8_t v) {
+    uint8_t c = 0;
+    while (v) {
+        c += static_cast<uint8_t>(v & 1);
+        v = static_cast<uint8_t>(v >> 1);
+    }
+    return c;
+}
+} // namespace
+
 VHRDropReso::VHRDropReso() {}
 
 verr VHRDropReso::RestoreTable(const std::vector<uint8_t> &memblkrtbl, int fmtver) {
@@ -51,6 +62,9 @@ verr VHRDropReso::RestoreTable(const std::vector<uint8_t> &memblkrtbl, int fmtve
 
     layerscount = 1 << laycount_exp;
     bsize_exp_ = bsize_exp_byte;
+
+    if (bsize_exp_ > 12)
+        return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: invalid bsize_exp");
 
     if (layerscount > LAYS_CNT)
       return verrmsg(eError_InvalidFile_rtbl, "VHRDropReso: invalid layers count");
@@ -131,7 +145,7 @@ verr VHRDropReso::DecodeLayerV2(int layn) {
   // Count set bits in premeta -> number of non-zero meta bytes
   int meta_nz_count = 0;
   for (int i = 0; i < 4; i++)
-    meta_nz_count += __builtin_popcount(premeta[i]);
+    meta_nz_count += popcount8(premeta[i]);
 
   // Reconstruct meta array (32 bytes), placing bytes at positions indicated by premeta bits
   size_t metapos = 0;
@@ -157,7 +171,7 @@ verr VHRDropReso::DecodeLayerV2(int layn) {
   // Count set bits in meta -> number of non-zero vals bytes
   int vals_nz_count = 0;
   for (int i = 0; i < 32; i++)
-    vals_nz_count += __builtin_popcount(ptrmeta[i]);
+    vals_nz_count += popcount8(ptrmeta[i]);
 
   // Reconstruct reso array (256 bytes), placing bytes at positions indicated by meta bits
   uint8_t *ptrreso = resotbl + SIZE_RESO * layn;

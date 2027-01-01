@@ -229,7 +229,7 @@ bool VHRDropLayers::writeVectorToFile(const std::string &filename,
 // -----------------------------------------------------------------------------------
 uint8_t VHRDropLayers::misc_symreso(uint8_t sym)
 {
-    return (!sym) ? 1 : (32 - __builtin_clz(sym));
+    return VHBits::SymMaxReso(sym);
 }
 
 // -----------------------------------------------------------------------------------
@@ -275,10 +275,6 @@ std::vector<uint8_t> VHRDropLayers::ExtractCell(
 
     size_t bleft = arrbin.size() - start;
     size_t clen = (bleft < cellwdt) ? bleft : cellwdt;
-    if (bleft < cellwdt)
-    {
-        asm("nop");
-    }
 
     return std::vector<uint8_t>(arrbin.begin() + start,
                                 arrbin.begin() + start + clen);
