@@ -3,7 +3,7 @@
 
 
 [![C++](https://img.shields.io/badge/C%2B%2B-17-blue.svg)](https://isocpp.org/)
-[![Version](https://img.shields.io/badge/version-0.2.0-blue.svg)](README.md)
+[![Version](https://img.shields.io/badge/version-0.2.1-blue.svg)](README.md)
 [![CMake](https://img.shields.io/badge/CMake-3.16+-green.svg)](https://cmake.org/)
 [![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Author](https://img.shields.io/badge/Author-Viktor%20Glebov-blue.svg)](https://github.com/vigatron)
