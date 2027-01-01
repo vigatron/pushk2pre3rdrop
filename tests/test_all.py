@@ -9,7 +9,7 @@ SCRIPTS_DIR = os.path.join(ROOT_DIR, "scripts")
 if SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, SCRIPTS_DIR)
 
-from mod.mod_examples import example_count, get_example
+from mod.mod_examples import example_count, get_example, load_examples
 from mod.mod_exec import (
     FLAG_COUNT,
     FLAG_INFILE,
@@ -27,6 +27,25 @@ from mod.mod_exec import (
 )
 from mod.mod_glbdefs import EXMPLS_DIR as EXAMPLES_DIR
 from mod.mod_md5 import file_md5
+
+from helper import (  # noqa: E402
+    RESULTS_V1_DIR,
+    RESULTS_V2_DIR,
+    ensure_results_v1_dir,
+    ensure_results_v2_dir,
+    example_count,
+    example_src_path,
+    file_md5 as helper_file_md5,
+    load_examples_v1,
+    rdrop_tbl_path_v1,
+    rdrop_tbl_path_v2,
+    run_merge_v1,
+    run_merge_v2,
+    run_split_v1,
+    run_split_v2,
+    validate_v1_header,
+    validate_v2_header,
+)
 
 EXAMPLE1_FNAME = "example7b.bin"
 EXAMPLE1 = get_example(EXAMPLE1_FNAME)
@@ -227,6 +246,111 @@ class TestMyProgram(unittest.TestCase):
             result = self.run_tool(*merge_args)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(file_md5(restored), file_md5(src))
+
+
+class TestSplitMergeAllExamples(unittest.TestCase):
+    """Разбиение/восстановление для всех примеров из examples.json, форматы v1 и v2."""
+
+    @classmethod
+    def setUpClass(cls):
+        ensure_results_v1_dir()
+        ensure_results_v2_dir()
+
+    def test_split_merge_v1_all_examples(self):
+        """Для каждого примера: split v1 -> merge v1, сверка размера и MD5."""
+        examples = load_examples_v1()
+        self.assertGreater(len(examples), 0, "no examples found in scripts/examples.json")
+
+        for example in examples:
+            example_name = example["name"]
+            blocksize = str(example["block_size"])
+            src = example_src_path(example_name)
+
+            with self.subTest(example=example_name, blocksize=blocksize):
+                result_dir_name = f"{example_name}_{blocksize}"
+                result_dir = os.path.join(RESULTS_V1_DIR, result_dir_name)
+                os.makedirs(result_dir, exist_ok=True)
+
+                trf = os.path.join(result_dir, example_name + ".out.bin")
+                tbl = rdrop_tbl_path_v1(trf)
+                restored = os.path.join(result_dir, example_name + ".restored.bin")
+
+                count = str(example_count(example))
+
+                # 1) split v1
+                split_result = run_split_v1(src, tbl, trf, blocksize, count=count)
+                self.assertEqual(split_result.returncode, 0,
+                                 f"split v1 failed for {example_name}: "
+                                 f"{split_result.stdout + split_result.stderr}")
+                self.assertTrue(os.path.isfile(tbl), f"missing v1 table: {tbl}")
+
+                # 2) заголовок таблицы v1
+                laycount = validate_v1_header(tbl)
+                self.assertGreaterEqual(laycount, 1)
+                self.assertLessEqual(laycount, 32)
+
+                # 3) merge v1
+                merge_result = run_merge_v1(trf, tbl, restored, blocksize, count=count)
+                self.assertEqual(merge_result.returncode, 0,
+                                 f"merge v1 failed for {example_name}: "
+                                 f"{merge_result.stdout + merge_result.stderr}")
+                self.assertTrue(os.path.isfile(restored), f"missing v1 restored: {restored}")
+
+                # 4) сверка размера и MD5
+                self.assertEqual(os.path.getsize(restored), os.path.getsize(src),
+                                 f"size mismatch for {example_name}")
+                self.assertEqual(helper_file_md5(restored), helper_file_md5(src),
+                                 f"MD5 mismatch for {example_name}")
+
+                print(f"OK v1: {example_name} (bsize={blocksize}, layers={laycount})")
+
+    def test_split_merge_v2_all_examples(self):
+        """Для каждого примера: split v2 -> merge v2, сверка размера и MD5."""
+        examples = load_examples_v1()
+        self.assertGreater(len(examples), 0, "no examples found in scripts/examples.json")
+
+        for example in examples:
+            example_name = example["name"]
+            blocksize = str(example["block_size"])
+            src = example_src_path(example_name)
+
+            with self.subTest(example=example_name, blocksize=blocksize):
+                result_dir_name = f"{example_name}_{blocksize}"
+                result_dir = os.path.join(RESULTS_V2_DIR, result_dir_name)
+                os.makedirs(result_dir, exist_ok=True)
+
+                trf = os.path.join(result_dir, example_name + ".out.bin")
+                tbl = rdrop_tbl_path_v2(trf)
+                restored = os.path.join(result_dir, example_name + ".restored.bin")
+
+                count = str(example_count(example))
+
+                # 1) split v2
+                split_result = run_split_v2(src, tbl, trf, blocksize, count=count)
+                self.assertEqual(split_result.returncode, 0,
+                                 f"split v2 failed for {example_name}: "
+                                 f"{split_result.stdout + split_result.stderr}")
+                self.assertTrue(os.path.isfile(tbl), f"missing v2 table: {tbl}")
+
+                # 2) заголовок таблицы v2
+                laycount_exp, bsize_exp = validate_v2_header(tbl)
+                self.assertEqual(1 << bsize_exp, int(blocksize),
+                                 f"bsize_exp mismatch for {example_name}")
+
+                # 3) merge v2
+                merge_result = run_merge_v2(trf, tbl, restored, blocksize, count=count)
+                self.assertEqual(merge_result.returncode, 0,
+                                 f"merge v2 failed for {example_name}: "
+                                 f"{merge_result.stdout + merge_result.stderr}")
+                self.assertTrue(os.path.isfile(restored), f"missing v2 restored: {restored}")
+
+                # 4) сверка размера и MD5
+                self.assertEqual(os.path.getsize(restored), os.path.getsize(src),
+                                 f"size mismatch for {example_name}")
+                self.assertEqual(helper_file_md5(restored), helper_file_md5(src),
+                                 f"MD5 mismatch for {example_name}")
+
+                print(f"OK v2: {example_name} (bsize=2^{bsize_exp}, layers=2^{laycount_exp})")
 
 
 if __name__ == "__main__":
