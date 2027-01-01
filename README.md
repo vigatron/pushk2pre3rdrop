@@ -216,23 +216,14 @@ Maximum compression rate parameters:
 | example10b.bin | 16384 | a1143482d7b07abd139c14b593164601 |
 
 
-### RDrop Transformation table V1
+### RDrop Transformation table V1 / V2
 
-| File Name  | bin    | zip |rar |lzma |7z |xz |zstd |brotli |bzip2 |gzip |arj |
-|------------|--------|---|---|---|---|---|---|---|---|---|---|
-| example7b.bin.out.bin.rdropv1.bin | 398 | 555 |471 |326 |485 |372 |356 |358 |490 |391 |545 |
-| example8.bin.out.bin.rdropv1.bin | 18 | 231 |116 |39 |192 |76 |31 |23 |57 |68 |194 |
-| example9b.bin.out.bin.rdropv1.bin | 358 | 445 |345 |240 |398 |284 |242 |239 |301 |281 |405 |
-| example10b.bin.out.bin.rdropv1.bin | 212 | 347 |254 |138 |305 |184 |147 |147 |183 |182 |318 |
-
-### RDrop Transformation table V2
-
-| File Name  | bin    | zip |rar |lzma |7z |xz |zstd |brotli |bzip2 |gzip |arj |
-|------------|--------|---|---|---|---|---|---|---|---|---|---|
-| example7b.bin.out.bin.rdropv2.bin | 400 | 557 |472 |328 |487 |376 |358 |360 |493 |393 |549 |
-| example8.bin.out.bin.rdropv2.bin | 20 | 233 |118 |40 |194 |76 |33 |25 |59 |70 |196 |
-| example9b.bin.out.bin.rdropv2.bin | 362 | 449 |352 |243 |402 |288 |245 |243 |305 |285 |409 |
-| example10b.bin.out.bin.rdropv2.bin | 222 | 355 |259 |145 |311 |192 |154 |158 |197 |190 |324 |
+| Example | RDrop V1 size | RDrop V2 size |
+|---------|---------------|---------------|
+| example7b.bin |         398 B |         400 B |
+| example8.bin  |          18 B |          20 B |
+| example9b.bin |         358 B |         362 B |
+| example10b.bin|         212 B |         222 B |
 
 
 ### Transformed files
@@ -280,16 +271,27 @@ Maximum compression rate parameters:
 | example10bd.bin | 16384 | 898 |741 |689 |813 |736 |663 |672 |883 |752 |876 |
 
 
-### Compression benchmark — RDrop tables
+### Compression benchmark — RDrop tables V1
 
-Source: [docs/generated/pack_rdrop.md](docs/generated/pack_rdrop.md).
+Source: [docs/generated/pack_rdrop_v1.md](docs/generated/pack_rdrop_v1.md).
 
 | File Name  | bin    | zip |rar |lzma |7z |xz |zstd |brotli |bzip2 |gzip |arj |
 |------------|--------|---|---|---|---|---|---|---|---|---|---|
-| example7bd.bin.rdrop.bin | 398 | 537 |461 |326 |469 |372 |356 |358 |490 |382 |527 |
-| example8d.bin.rdrop.bin | 18 | 213 |107 |39 |176 |76 |31 |23 |57 |59 |176 |
-| example9bd.bin.rdrop.bin | 358 | 427 |335 |240 |382 |284 |242 |239 |301 |272 |387 |
-| example10bd.bin.rdrop.bin | 212 | 329 |244 |138 |281 |184 |147 |147 |183 |173 |300 |
+| example7b.bin.out.bin.rdropv1.bin | 398 | 555 |471 |326 |485 |372 |356 |358 |490 |391 |545 |
+| example8.bin.out.bin.rdropv1.bin | 18 | 231 |116 |39 |192 |76 |31 |23 |57 |68 |194 |
+| example9b.bin.out.bin.rdropv1.bin | 358 | 445 |345 |240 |398 |284 |242 |239 |301 |281 |405 |
+| example10b.bin.out.bin.rdropv1.bin | 212 | 347 |254 |138 |305 |184 |147 |147 |183 |182 |318 |
+
+### Compression benchmark — RDrop tables V2
+
+Source: [docs/generated/pack_rdrop_v2.md](docs/generated/pack_rdrop_v2.md).
+
+| File Name  | bin    | zip |rar |lzma |7z |xz |zstd |brotli |bzip2 |gzip |arj |
+|------------|--------|---|---|---|---|---|---|---|---|---|---|
+| example7b.bin.out.bin.rdropv2.bin | 400 | 557 |472 |328 |487 |376 |358 |360 |493 |393 |549 |
+| example8.bin.out.bin.rdropv2.bin | 20 | 233 |118 |40 |194 |76 |33 |25 |59 |70 |196 |
+| example9b.bin.out.bin.rdropv2.bin | 362 | 449 |352 |243 |402 |288 |245 |243 |305 |285 |409 |
+| example10b.bin.out.bin.rdropv2.bin | 222 | 355 |259 |145 |311 |192 |154 |158 |197 |190 |324 |
 
 ---
 
