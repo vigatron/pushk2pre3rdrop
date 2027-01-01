@@ -82,6 +82,20 @@ verr func_split(const VHAppArgs &args)
 
     const int laysmax = args.GetInt("-laysmax");
 
+    // Format version
+    const int fmtver = args.GetInt("-fmtver");
+    if (fmtver < 1 || fmtver > 2)
+        return verrmsg(eError_InvalidParams, "func_split: -fmtver must be 1 (std) or 2 (fpga)");
+
+    // v2 requires blocksize to be a power of 2 and <= 4096
+    if (fmtver == 2)
+    {
+        if (param_bsize < 1 || param_bsize > 4096)
+            return verrmsg(eError_InvalidParams, "func_split: -blocksize must be 1..4096 for -fmtver 2");
+        if ((param_bsize & (param_bsize - 1)) != 0)
+            return verrmsg(eError_InvalidParams, "func_split: -blocksize must be a power of 2 for -fmtver 2");
+    }
+
     // Process RDrop
     VHRDropLayers rdrp;
 
@@ -99,7 +113,7 @@ verr func_split(const VHAppArgs &args)
 
     const std::string file_log = log_base + ".rdrop_log.txt";
 
-    verr vRetCode = rdrp.Process(arrsrc, param_offs, param_bsize, param_bcount, laysmax, file_log);
+    verr vRetCode = rdrp.Process(arrsrc, param_offs, param_bsize, param_bcount, laysmax, fmtver, file_log);
     if (vRetCode != vok)
         return eError_ProcessError;
 

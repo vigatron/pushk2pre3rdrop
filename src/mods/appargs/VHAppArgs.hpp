@@ -80,6 +80,12 @@ public:
     int GetInt(const std::string &key) const;
 
     /**
+     * @brief Returns format version parameter (-fmtver): 1 = std, 2 = fpga.
+     * @return Format version value (1 or 2).
+     */
+    int GetFmtVer() const;
+
+    /**
      * @brief Checks whether positional (non-key) arguments were given.
      * @return true if at least one positional argument exists.
      */

@@ -46,16 +46,19 @@ verr VHRDropLayers::Process(
     uint16_t qwdt,
     uint16_t bcnt,
     uint8_t laysmax,
+    int fmtver,
     std::string fnamelog)
 {
     // Setup logger
     dbg.setid(DBGMOD_RDRP, fnamelog);
 
+    blocksize_ = qwdt;
+
     artefact_bin = ProcessBlocks(srcblock, offs, qwdt, bcnt, laysmax);
     if (artefact_bin.empty())
         return verrmsg(1, "ProcessBlocks() failed");
 
-    artefact_rtbl = AssembleTable();
+    artefact_rtbl = AssembleTable(fmtver);
     if (artefact_rtbl.empty())
         return verrmsg(2, "AssemblyTable() failed");
 
@@ -118,11 +121,14 @@ std::vector<uint8_t> VHRDropLayers::AssembleLayer(int ll)
 }
 
 // -----------------------------------------------------------------------------------
-std::vector<uint8_t> VHRDropLayers::AssembleTable()
+std::vector<uint8_t> VHRDropLayers::AssembleTable(int fmtver)
 {
+    if (fmtver == 2)
+        return AssembleTableV2();
+
+    // v1 (default): 1-byte laycount, zero-stripping, no padding
     std::vector<uint8_t> rarr;
 
-    // rdrop hdr
     const int laycnt = nonEmptyLayersCount();
     rarr.push_back(static_cast<uint8_t>(laycnt));
 
@@ -132,6 +138,69 @@ std::vector<uint8_t> VHRDropLayers::AssembleTable()
         std::vector<uint8_t> r = AssembleLayer(ll);
         rarr.insert(rarr.end(), r.begin(), r.end());
     }
+    return rarr;
+}
+
+// -----------------------------------------------------------------------------------
+std::vector<uint8_t> VHRDropLayers::AssembleTableV2()
+{
+    std::vector<uint8_t> rarr;
+
+    const int laycnt = nonEmptyLayersCount();
+
+    // laycount_exp: smallest power of 2 >= laycnt (max 32 -> exp 5)
+    int laycount_exp = 0;
+    while ((1 << laycount_exp) < laycnt && laycount_exp < 5)
+        laycount_exp++;
+    const int laycount = 1 << laycount_exp;
+
+    // bsize_exp: log2(blocksize_), blocksize must be power of 2 (validated at CLI)
+    int bsize_exp = 0;
+    uint16_t bs = blocksize_;
+    while (bs > 1)
+    {
+        bs >>= 1;
+        bsize_exp++;
+    }
+
+    // v2 header: 2 bytes (laycount_exp, bsize_exp)
+    rarr.push_back(static_cast<uint8_t>(laycount_exp));
+    rarr.push_back(static_cast<uint8_t>(bsize_exp));
+
+    // Write all layers from 0 to laycount-1 (including empty ones)
+    for (int ll = 0; ll < laycount; ll++)
+    {
+        // premeta: full 4-byte mask (always written, even if zero)
+        const std::array<uint8_t, 4> &premeta_mask = premeta[ll].getarr();
+        rarr.insert(rarr.end(), premeta_mask.begin(), premeta_mask.end());
+
+        // meta_nonzero: only non-zero bytes from meta[ll]
+        const std::array<uint8_t, 32> &meta_arr = meta[ll].getarr();
+        std::vector<uint8_t> meta_nz;
+        meta_nz.reserve(32);
+        for (int i = 0; i < 32; i++)
+            if (meta_arr[i])
+                meta_nz.push_back(meta_arr[i]);
+        rarr.insert(rarr.end(), meta_nz.begin(), meta_nz.end());
+
+        // padding after meta to even length
+        if (meta_nz.size() % 2 != 0)
+            rarr.push_back(0);
+
+        // vals_nonzero: only non-zero bytes from droptbl[ll]
+        const std::array<uint8_t, 256> &dtbl = droptbl[ll].data();
+        std::vector<uint8_t> vals_nz;
+        vals_nz.reserve(256);
+        for (int i = 0; i < 256; i++)
+            if (dtbl[i])
+                vals_nz.push_back(dtbl[i]);
+        rarr.insert(rarr.end(), vals_nz.begin(), vals_nz.end());
+
+        // padding after vals to even length
+        if (vals_nz.size() % 2 != 0)
+            rarr.push_back(0);
+    }
+
     return rarr;
 }
 

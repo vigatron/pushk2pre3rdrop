@@ -31,9 +31,16 @@ public:
   /**
    * @brief Parse serialized RDROP table into internal layer tables.
    * @param memblkrtbl Serialized RDROP table bytes.
+   * @param fmtver Format version (1 = std, 2 = fpga).
    * @return vok on success.
    */
-  verr RestoreTable(const std::vector<uint8_t> &memblkrtbl);
+  verr RestoreTable(const std::vector<uint8_t> &memblkrtbl, int fmtver);
+
+  /**
+   * @brief Get block size exponent from v2 header (bsize = 1 << bsize_exp).
+   * @return bsize_exp value from v2 header, 0 for v1.
+   */
+  int GetBsizeExp() const;
 
   /**
    * @brief Apply restoration to all cells of the transformed buffer.
@@ -51,6 +58,8 @@ private:
   size_t bitpos = 0;
   int layerscount = 0;
   bool tbleof = false;
+  int fmtver_ = 1;   ///< Format version (1 = std, 2 = fpga)
+  int bsize_exp_ = 0;///< Block size exponent from v2 header
 
   static constexpr int LAYS_CNT = 32;
   static constexpr int SIZE_META = 32;
@@ -60,17 +69,30 @@ private:
   uint8_t resotbl[SIZE_RESO * LAYS_CNT];
 
   /**
-   * @brief Decode all layers from the table buffer.
+   * @brief Decode all layers from the table buffer (v1).
    * @return vok on success, error code otherwise.
    */
   verr DecodeLayers();
 
   /**
-   * @brief Decode one layer from the table buffer.
+   * @brief Decode all layers from the table buffer (v2).
+   * @return vok on success, error code otherwise.
+   */
+  verr DecodeLayersV2();
+
+  /**
+   * @brief Decode one layer from the table buffer (v1).
    * @param layn Layer index.
    * @return vok on success.
    */
   verr DecodeLayer(int layn);
+
+  /**
+   * @brief Decode one layer from the table buffer (v2).
+   * @param layn Layer index.
+   * @return vok on success.
+   */
+  verr DecodeLayerV2(int layn);
 
   /**
    * @brief Read and log 4-byte layer premeta mask.

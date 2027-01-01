@@ -39,6 +39,11 @@ verr func_merge(const VHAppArgs &args)
     if (args.Given("-outlogfolder"))
         return verrmsg(eError_InvalidParams, "func_merge: -outlogfolder is only valid with -split");
 
+    // Format version
+    const int fmtver = args.GetInt("-fmtver");
+    if (fmtver < 1 || fmtver > 2)
+        return verrmsg(eError_InvalidParams, "func_merge: -fmtver must be 1 (std) or 2 (fpga)");
+
     const std::string fname_inp = args.GetFile("-infile");
     const std::string fname_tbl = args.GetFile("-rdroptbl");
     const std::string fname_out = args.GetFile("-outfile");
@@ -91,8 +96,19 @@ verr func_merge(const VHAppArgs &args)
         return verrmsg(eError_InvalidFile_rtbl, "reso table read issue");
 
     VHRDropReso reso;
-    if (reso.RestoreTable(memblkreso) != vok)
+    if (reso.RestoreTable(memblkreso, fmtver) != vok)
         return verrmsg(eError_InvalidFile_rtbl, "func_merge: invalid RDROP table");
+
+    // v2: validate blocksize matches the one stored in table header
+    if (fmtver == 2)
+    {
+        const int bsize = 1 << reso.GetBsizeExp();
+        if (blen != bsize)
+            return verrmsg(eError_InvalidParams,
+                           "func_merge: -blocksize does not match table header (expected " +
+                           std::to_string(bsize) + ")");
+    }
+
     if (reso.Apply(memblksrc, offset, count, blen) != vok)
         return verrmsg(eError_ProcessError, "func_merge: restore process failed");
 

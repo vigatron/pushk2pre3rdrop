@@ -41,6 +41,7 @@ public:
      * @param qwdt Block size in bytes.
      * @param bcnt Blocks count.
      * @param laysmax Maximum number of layers.
+     * @param fmtver RDROP table format version (1 = std, 2 = fpga).
      * @param fnamelog Path to debug log file.
      * @return true on success.
      */
@@ -50,6 +51,7 @@ public:
         uint16_t qwdt,
         uint16_t bcnt,
         uint8_t laysmax,
+        int fmtver,
         std::string fnamelog);
 
     /** @brief Get transformed data bytes. */
@@ -72,7 +74,10 @@ public:
     std::vector<uint8_t> AssembleLayer(int ll);
 
     /** @brief Assemble serialized RDROP table. */
-    std::vector<uint8_t> AssembleTable();
+    std::vector<uint8_t> AssembleTable(int fmtver);
+
+    /** @brief Assemble serialized RDROP table in v2 (fpga) format. */
+    std::vector<uint8_t> AssembleTableV2();
 
     /**
      * @brief Save each non-empty layer table to a separate binary file.
@@ -93,6 +98,7 @@ public:
 private:
     std::vector<uint8_t> artefact_bin;
     std::vector<uint8_t> artefact_rtbl;
+    uint16_t blocksize_ = 0;  ///< Block size used for current Process() call (v2 header)
 
     static constexpr int LAY_COUNT_MAX = 32;
 

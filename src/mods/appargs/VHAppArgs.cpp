@@ -56,6 +56,7 @@ void VHAppArgs::RegisterKeys()
     keys_.push_back(VHCLIArgInt("-count", 0, 0, INT_MAX/2, "number of blocks to process, 1..256, 0 = auto (default 0)"));
     keys_.push_back(VHCLIArgInt("-blocksize", 0, RDROP_BLOCK_SIZE_MIN, RDROP_BLOCK_SIZE_MAX, "block size in bytes, 1..16384 (required)"));
     keys_.push_back(VHCLIArgInt("-laysmax", 16, 1, 32, "maximum RDROP layers for split, 1..32 (default 16, split only)"));
+    keys_.push_back(VHCLIArgInt("-fmtver", 1, 1, 2, "RDROP table format version: 1=std, 2=fpga (default 1)"));
 
     // Meta flags
     keys_.push_back(VHCLIArgOpt("-v", false, "print version and exit"));
@@ -118,6 +119,15 @@ std::string VHAppArgs::GetFile(const std::string &key) const
 int VHAppArgs::GetInt(const std::string &key) const
 {
     return parser_.GetInt(key);
+}
+
+/**
+ * @brief Returns format version parameter (-fmtver).
+ * @return Format version value (1 = std, 2 = fpga).
+ */
+int VHAppArgs::GetFmtVer() const
+{
+    return parser_.GetInt("-fmtver");
 }
 
 /**
