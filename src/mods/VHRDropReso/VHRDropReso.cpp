@@ -1,18 +1,18 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/VHRDropReso/VHRDropReso.cpp
- * Content size  : 4706
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : 88d5be0ff773d0599862a1375bb85919
+ * Content size  : 7872
+ * Date / Time   : 01-01-2027 21:34:10
+ * MD5           : 5a2db38385a8be043f5e69a7077c4b4e
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "VHRDropReso.hpp"
 
@@ -285,9 +285,9 @@ verr VHRDropReso::RecoverCell(std::vector<uint8_t> &memblksrc, size_t offset,
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/mods/VHRDropReso/VHRDropReso.cpp
- * Revision         : 0.2.0
- * Content size     : 4706
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : 88d5be0ff773d0599862a1375bb85919
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 7872
+ * Date / Time      : 01-01-2027 21:34:10
+ * MD5              : 5a2db38385a8be043f5e69a7077c4b4e
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

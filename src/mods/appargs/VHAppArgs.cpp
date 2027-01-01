@@ -1,18 +1,18 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/mods/appargs/VHAppArgs.cpp
- * Content size  : 3997
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : 591b64d9188a24d8e9948941a3fc93a4
+ * Content size  : 4299
+ * Date / Time   : 01-01-2027 21:34:10
+ * MD5           : c621168f24c3c8dd91695145ac747960
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "VHAppArgs.hpp"
 #include "rdrop_limits.hpp"
@@ -165,9 +165,9 @@ void VHAppArgs::ShowUsage()
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/mods/appargs/VHAppArgs.cpp
- * Revision         : 0.2.0
- * Content size     : 3997
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : 591b64d9188a24d8e9948941a3fc93a4
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 4299
+ * Date / Time      : 01-01-2027 21:34:10
+ * MD5              : c621168f24c3c8dd91695145ac747960
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

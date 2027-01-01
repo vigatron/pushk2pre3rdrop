@@ -1,9 +1,9 @@
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : ${fname}
- * Revision         : 0.2.0
+ * Revision         : 0.2.1
  * Content size     : ${cntsz}
  * Date / Time      : ${fdatetime}
  * MD5              : ${fmd5}
- * Copyright        : © 2026 Viktor Glebov
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

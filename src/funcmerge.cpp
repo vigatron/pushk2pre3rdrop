@@ -1,18 +1,18 @@
 /* ======================================================================================
  * Library       : pushk2pre3rdrop
  * Description   : PUSHK Archiver: representation-first compression filter 'rdrop'
- * Revision      : 0.2.0
+ * Revision      : 0.2.1
  * Source        : https://github.com/vigatron/pushk2pre3rdrop
  * Disclaimer    : Provided "AS IS", without warranty.
  * License       : MIT
  * File          : src/funcmerge.cpp
- * Content size  : 3373
- * Date / Time   : 27-12-2026 04:45:00
- * MD5           : 77941c3eec71eaf0a382a07a3637ec70
+ * Content size  : 4996
+ * Date / Time   : 01-01-2027 21:34:10
+ * MD5           : 0c4211f6bfbb6d40fd560d212612d22d
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
  * Author        : Viktor Glebov / V01G04A81
- * Copyright     : © 2026 Viktor Glebov
+ * Copyright     : © 2027 Viktor Glebov
  * ========================[ BEGIN FILE CONTENT ]====================================== */
 #include "VHAppArgs.hpp"
 #include "errors.hpp"
@@ -152,9 +152,9 @@ verr func_merge(const VHAppArgs &args)
 /* ========================[  END FILE CONTENT  ]========================
  * Library          : pushk2pre3rdrop
  * File             : src/funcmerge.cpp
- * Revision         : 0.2.0
- * Content size     : 3373
- * Date / Time      : 27-12-2026 04:45:00
- * MD5              : 77941c3eec71eaf0a382a07a3637ec70
- * Copyright        : © 2026 Viktor Glebov
+ * Revision         : 0.2.1
+ * Content size     : 4996
+ * Date / Time      : 01-01-2027 21:34:10
+ * MD5              : 0c4211f6bfbb6d40fd560d212612d22d
+ * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */
