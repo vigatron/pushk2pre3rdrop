@@ -7,7 +7,7 @@
  * License       : MIT
  * File          : src/mods/appargs/VHAppArgs.hpp
  * Content size  : 2957
- * Date / Time   : 01-01-2027 22:38:04
+ * Date / Time   : 01-01-2027 22:49:29
  * MD5           : 464889e8c3154573a909298b63ea00ea
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
@@ -125,7 +125,7 @@ private:
  * File             : src/mods/appargs/VHAppArgs.hpp
  * Revision         : 0.2.1
  * Content size     : 2957
- * Date / Time      : 01-01-2027 22:38:04
+ * Date / Time      : 01-01-2027 22:49:29
  * MD5              : 464889e8c3154573a909298b63ea00ea
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

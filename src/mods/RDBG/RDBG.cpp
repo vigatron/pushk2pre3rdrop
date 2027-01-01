@@ -7,7 +7,7 @@
  * License       : MIT
  * File          : src/mods/RDBG/RDBG.cpp
  * Content size  : 3134
- * Date / Time   : 01-01-2027 22:38:04
+ * Date / Time   : 01-01-2027 22:49:29
  * MD5           : 7bbc32c39a60edb7ea6344c0703f9b47
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
@@ -170,7 +170,7 @@ void RDBG::blk(const uint8_t *ptr, int w, int icnt) {
  * File             : src/mods/RDBG/RDBG.cpp
  * Revision         : 0.2.1
  * Content size     : 3134
- * Date / Time      : 01-01-2027 22:38:04
+ * Date / Time      : 01-01-2027 22:49:29
  * MD5              : 7bbc32c39a60edb7ea6344c0703f9b47
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

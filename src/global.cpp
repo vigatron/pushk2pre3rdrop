@@ -7,7 +7,7 @@
  * License       : MIT
  * File          : src/global.cpp
  * Content size  : 45
- * Date / Time   : 01-01-2027 22:38:04
+ * Date / Time   : 01-01-2027 22:49:29
  * MD5           : 685ddb4d9e097555134aadb969af7979
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
@@ -22,7 +22,7 @@ RDBG dbg; // logger
  * File             : src/global.cpp
  * Revision         : 0.2.1
  * Content size     : 45
- * Date / Time      : 01-01-2027 22:38:04
+ * Date / Time      : 01-01-2027 22:49:29
  * MD5              : 685ddb4d9e097555134aadb969af7979
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */

@@ -7,7 +7,7 @@
  * License       : MIT
  * File          : src/funcmerge.cpp
  * Content size  : 5809
- * Date / Time   : 01-01-2027 22:38:04
+ * Date / Time   : 01-01-2027 22:49:29
  * MD5           : 4b1ae7b38ef97b760ef111ea94af93f2
  * Notes         : MD5 = file content without header/footer
  * Encoding      : UTF-8
@@ -174,7 +174,7 @@ verr func_merge(const VHAppArgs &args)
  * File             : src/funcmerge.cpp
  * Revision         : 0.2.1
  * Content size     : 5809
- * Date / Time      : 01-01-2027 22:38:04
+ * Date / Time      : 01-01-2027 22:49:29
  * MD5              : 4b1ae7b38ef97b760ef111ea94af93f2
  * Copyright        : © 2027 Viktor Glebov
  * ====================================================================== */
