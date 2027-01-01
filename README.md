@@ -28,11 +28,11 @@ It splits an input file into an RDROP transformation table and a transformed fil
 
 ```bash
 pushk2pre3rdrop -split -infile <file_name_input> -rdroptbl <file_name_rdroptbl> -outfile <file_name_output> \
-                [-count <count>] -blocksize <block_size> [-offset <start_offset>] [-laysmax <laysmax>] \
+                [-count <count>] -blocksize <block_size> [-offset <start_offset>] [-laysmax <laysmax>] [-fmtver <format_version>] \
                 [-outlogfolder <log_folder>]
 
 pushk2pre3rdrop -merge -infile <file_name_input> -rdroptbl <file_name_rdroptbl> -outfile <file_name_output> \
-                -count <count> -blocksize <block_size> [-offset <start_offset>]
+                -count <count> -blocksize <block_size> [-offset <start_offset>] [-fmtver <format_version>]
 
 pushk2pre3rdrop -v | --version
 pushk2pre3rdrop -h | --help
@@ -50,9 +50,30 @@ pushk2pre3rdrop -h | --help
 | `-count`            | Number of blocks to process, `1..256`; for `-split`, `0` or omitted = auto-calculate from file size (`-merge` requires explicit `1..256`) |
 | `-blocksize`        | Size of each block in bytes, `1..16384` (max 16 KiB, required) |
 | `-laysmax`          | Maximum number of RDROP layers for split, `1..32`, default `16` (`-split` only) |
+| `-fmtver`           | RDROP table format version: `1` = std, `2` = fpga, default `1` (both `-split` and `-merge`) |
 | `-outlogfolder`     | Folder for split logs and unpacked layer tables, default: next to `-outfile` (`-split` only) |
 | `-v`, `--version`   | Print version and exit |
 | `-h`, `--help`      | Print version and usage and exit |
+
+### RDROP Table Format Versions (`-fmtver`)
+
+| Version | Description | Header | Block size | Notes |
+|---------|-------------|--------|------------|-------|
+| `1` (std) | Standard format | 1 byte: layer count | `1..16384` | Zero-stripping, no padding |
+| `2` (fpga) | FPGA-friendly format | 2 bytes: `laycount_exp`, `bsize_exp` | power of 2, `1..4096` | Zero-stripping + 16-bit alignment padding |
+
+- **v1** — классический формат таблицы RDROP. Заголовок: 1 байт (`laycount`). Слои записываются без выравнивания.
+- **v2** — формат, ориентированный на аппаратную реализацию (FPGA). Заголовок: 2 байта (`laycount_exp`, `bsize_exp`, где `laycount = 1 << laycount_exp`, `bsize = 1 << bsize_exp`). После полей `meta` и `vals` каждого слоя добавляется 1-байтовый padding (ноль) при нечётной длине, чтобы каждый слой начинался на чётном оффсете.
+
+Подробная спецификация: [docs/format/format_v1.md](docs/format/format_v1.md) и [docs/format/format_v2.md](docs/format/format_v2.md).
+
+Пример использования v2:
+
+```bash
+pushk2pre3rdrop -split -infile data.bin -rdroptbl data.rdrop.bin -outfile data.out.bin -blocksize 16 -fmtver 2
+pushk2pre3rdrop -merge -infile data.out.bin -rdroptbl data.rdrop.bin -outfile data.restored.bin -blocksize 16 -count 8 -fmtver 2
+```
+
 
 
 ### Build
