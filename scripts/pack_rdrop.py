@@ -7,7 +7,7 @@ from mod.mod_gen_md_tbl import generatelog_src_pck, write_md_table
 from mod.mod_pack import pack_files
 
 
-REPORT_PATH = os.path.join(glbdefs.DOCS_DIR, "pack_rdrop.md")
+REPORT_PATH = os.path.join(glbdefs.DOCS_DIR, "generated", "pack_rdrop.md")
 
 
 def process(results_dir, report_path=REPORT_PATH):

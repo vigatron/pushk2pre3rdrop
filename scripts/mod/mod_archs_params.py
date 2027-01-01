@@ -10,7 +10,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 from mod.mod_gen_md_tbl import build_archs_params_table, write_md_table
 from mod.mod_glbdefs import DOCS_DIR
 
-ARCH_PARAMS_TABLE = Path(DOCS_DIR) / "arch_params.md"
+ARCH_PARAMS_TABLE = Path(DOCS_DIR) / "generated" / "arch_params.md"
 
 
 def main() -> int:

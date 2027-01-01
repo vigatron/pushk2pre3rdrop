@@ -19,7 +19,8 @@
 
 ## Description
 
-`pushk2pre3rdrop` — representation-first compression filter `rdrop` for the PUSHK archiver. It splits an input file into an RDROP transformation table and a transformed file (`-split` mode), and restores the original file from them (`-merge` mode).
+`pushk2pre3rdrop` — representation-first compression filter `rdrop` for the PUSHK archiver.  
+It splits an input file into an RDROP transformation table and a transformed file (`-split` mode), and restores the original file from them (`-merge` mode).
 
 ---
 
@@ -150,7 +151,7 @@ using the same *filter configuration parameters*.
 
 ### Archiving Tools
 
-Table sources: [docs/arch_ver.md](docs/arch_ver.md), [docs/arch_params.md](docs/arch_params.md).
+Table sources: [docs/generated/arch_ver.md](docs/generated/arch_ver.md), [docs/generated/arch_params.md](docs/generated/arch_params.md).
 
 |  Archiver  |  Version  |  Info  |
 |--------|-----------|--------|
@@ -251,7 +252,7 @@ Maximum compression rate parameters:
 
 ### Compression benchmark — RDrop tables
 
-Source: [docs/pack_rdrop.md](docs/pack_rdrop.md).
+Source: [docs/generated/pack_rdrop.md](docs/generated/pack_rdrop.md).
 
 | File Name  | bin    | zip |rar |lzma |7z |xz |zstd |brotli |bzip2 |gzip |arj |
 |------------|--------|---|---|---|---|---|---|---|---|---|---|
