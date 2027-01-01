@@ -59,8 +59,8 @@ pushk2pre3rdrop -h | --help
 
 | Version | Description | Header | Block size | Notes |
 |---------|-------------|--------|------------|-------|
-| `1` (std) | Standard format | 1 byte: layer count | `1..16384` | Zero-stripping, no padding |
-| `2` (fpga) | FPGA-friendly format | 2 bytes: `laycount_exp`, `bsize_exp` | power of 2, `1..4096` | Zero-stripping + 16-bit alignment padding |
+| `1` (std) | Standard format | 1 byte: layer count | `1..16384` (required) | Zero-stripping, no padding |
+| `2` (fpga) | FPGA-friendly format | 2 bytes: `laycount_exp`, `bsize_exp` | power of 2, `1..4096` | Zero-stripping + 16-bit alignment padding; `-blocksize` optional for `-merge` (read from header) |
 
 - **v1** — классический формат таблицы RDROP. Заголовок: 1 байт (`laycount`). Слои записываются без выравнивания.
 - **v2** — формат, ориентированный на аппаратную реализацию (FPGA). Заголовок: 2 байта (`laycount_exp`, `bsize_exp`, где `laycount = 1 << laycount_exp`, `bsize = 1 << bsize_exp`). После полей `meta` и `vals` каждого слоя добавляется 1-байтовый padding (ноль) при нечётной длине, чтобы каждый слой начинался на чётном оффсете.
@@ -71,8 +71,10 @@ pushk2pre3rdrop -h | --help
 
 ```bash
 pushk2pre3rdrop -split -infile data.bin -rdroptbl data.rdrop.bin -outfile data.out.bin -blocksize 16 -fmtver 2
-pushk2pre3rdrop -merge -infile data.out.bin -rdroptbl data.rdrop.bin -outfile data.restored.bin -blocksize 16 -count 8 -fmtver 2
+pushk2pre3rdrop -merge -infile data.out.bin -rdroptbl data.rdrop.bin -outfile data.restored.bin -count 8 -fmtver 2
 ```
+
+Примечание: для v2 `-blocksize` указывать при `-merge` не обязательно — размер блока считывается из заголовка таблицы (`bsize_exp`). Если указан, он должен совпадать с заголовком таблицы.
 
 
 

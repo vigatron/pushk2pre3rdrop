@@ -65,16 +65,20 @@ verr func_merge(const VHAppArgs &args)
 
     const int offset_arg = args.GetInt("-offset");
     const int count = args.GetInt("-count");
-    const int blen = args.GetInt("-blocksize");
+    const int blen_arg = args.GetInt("-blocksize");
 
     if (offset_arg < 0)
         return verrmsg(eError_InvalidParams, "func_merge: invalid -offset");
     if (count < 1 || count > 256)
         return verrmsg(eError_InvalidParams, "func_merge: -count is required (1..256)");
-    if (blen < RDROP_BLOCK_SIZE_MIN || blen > RDROP_BLOCK_SIZE_MAX)
-        return verrmsg(eError_InvalidParams, "func_merge: -blocksize must be in 1..16384");
 
-    // Parameters parsed, starting recovery process
+    // Check source file size
+    if (!VHFSYS::FileExist(fname_inp))
+        return eError_InvalidFile_Input;
+
+    // Check rtable file
+    if (!VHFSYS::FileExist(fname_tbl))
+        return eError_InvalidFile_rtbl;
 
     std::vector<uint8_t> memblksrc = VHFSYS::ReadVectorFromFile(fname_inp);
     if (memblksrc.empty())
@@ -85,12 +89,7 @@ verr func_merge(const VHAppArgs &args)
         return verrmsg(eError_InvalidParam_Offset,
                        "func_merge: invalid -offset, offset over file size");
 
-    const size_t last_start =
-        offset + static_cast<size_t>(count - 1) * static_cast<size_t>(blen);
-    if (last_start >= memblksrc.size())
-        return verrmsg(eError_InvalidParams,
-                       "func_merge: -count/-blocksize exceed input file size");
-
+    // Load RDROP table first (needed for v2 blocksize from header)
     std::vector<uint8_t> memblkreso = VHFSYS::ReadVectorFromFile(fname_tbl);
     if (memblkreso.empty())
         return verrmsg(eError_InvalidFile_rtbl, "reso table read issue");
@@ -99,15 +98,40 @@ verr func_merge(const VHAppArgs &args)
     if (reso.RestoreTable(memblkreso, fmtver) != vok)
         return verrmsg(eError_InvalidFile_rtbl, "func_merge: invalid RDROP table");
 
-    // v2: validate blocksize matches the one stored in table header
+    // Resolve blocksize: for v2, can be read from table header if not provided
+    int blen = blen_arg;
     if (fmtver == 2)
     {
-        const int bsize = 1 << reso.GetBsizeExp();
-        if (blen != bsize)
+        const int bsize_from_header = 1 << reso.GetBsizeExp();
+        if (blen_arg == 0)
+        {
+            // Not provided: use value from table header
+            blen = bsize_from_header;
+        }
+        else if (blen_arg < RDROP_BLOCK_SIZE_MIN || blen_arg > RDROP_BLOCK_SIZE_MAX)
+        {
+            return verrmsg(eError_InvalidParams, "func_merge: -blocksize must be in 1..16384");
+        }
+        else if (blen_arg != bsize_from_header)
+        {
             return verrmsg(eError_InvalidParams,
                            "func_merge: -blocksize does not match table header (expected " +
-                           std::to_string(bsize) + ")");
+                           std::to_string(bsize_from_header) + ")");
+        }
     }
+    else
+    {
+        // v1: blocksize is required
+        if (blen_arg < RDROP_BLOCK_SIZE_MIN || blen_arg > RDROP_BLOCK_SIZE_MAX)
+            return verrmsg(eError_InvalidParams, "func_merge: -blocksize must be in 1..16384");
+        blen = blen_arg;
+    }
+
+    const size_t last_start =
+        offset + static_cast<size_t>(count - 1) * static_cast<size_t>(blen);
+    if (last_start >= memblksrc.size())
+        return verrmsg(eError_InvalidParams,
+                       "func_merge: -count/-blocksize exceed input file size");
 
     if (reso.Apply(memblksrc, offset, count, blen) != vok)
         return verrmsg(eError_ProcessError, "func_merge: restore process failed");
